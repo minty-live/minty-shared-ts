@@ -11,6 +11,7 @@ import {
   createHandoff,
   flaskHandoffUrl,
   HANDOFF_CODE_REFUSED,
+  HandoffCodeRefused,
   hubHandoffUrl,
   logoutUrl,
   mintyEntryUrl,
@@ -131,6 +132,22 @@ describe("redeemHandoffCode", () => {
     const error = vi.spyOn(console, "warn").mockImplementation(() => {});
     answer(400, { error: "That link has run out." });
     await expect(redeemHandoffCode(FLASK, "used")).rejects.toThrow("That link has run out.");
+    error.mockRestore();
+  });
+
+  it("a refusal carries its status; no network is status 0", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    answer(400, { error: "That link has run out." });
+    await expect(redeemHandoffCode(FLASK, "used")).rejects.toMatchObject({
+      name: "HandoffCodeRefused",
+      status: 400,
+    });
+    answer(403, {});
+    await expect(redeemHandoffCode(FLASK, "x")).rejects.toBeInstanceOf(HandoffCodeRefused);
+    fetchMock.mockRejectedValueOnce(new TypeError("Failed to fetch"));
+    await expect(redeemHandoffCode(FLASK, "c")).rejects.toMatchObject({ status: 0 });
+    warn.mockRestore();
     error.mockRestore();
   });
 

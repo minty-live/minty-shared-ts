@@ -214,6 +214,13 @@ name, truncating first. Both glyphs are inline SVG (Rounded 400), because the ap
 icon fonts. Used by minty-web's `AppHeader`, minty-payment-request-web's `Header` and
 minty-petty-cash-web's `PhoneCard`.
 
+v0.43: an old sign-in code no longer stops anyone (production log, 2026-11-27: a `/landing?code=`
+page left open was reloaded and sent its spent code twice). `useLandingHandoff` takes the code out
+of the address as soon as it reads it, so a reload, Back or a restored tab goes the app's way back
+(a fresh hand-off); a code used or run out (400) goes that way by itself, at most once a minute per
+tab (the user, 2026-12-01). `redeemHandoffCode` rejects with `HandoffCodeRefused` (`status`: 400,
+403, or 0 with no answer).
+
 v0.13: `ErrorSummary` takes `look="classic"` for every app's `main`/`development` (v0.23: the same
 danger colours as `v2`, with the classic radius); `v2` stays the default.
 
@@ -531,8 +538,11 @@ landing swaps the code for the token in the browser - `useLandingHandoff({..., a
 calls `redeemHandoffCode`, a `POST <accounts-api>/api/handoff/redeem` with no cookie. A code is
 good once, for 2 minutes, and only from the app it was handed to. The hook returns
 `{ refused }`: the sentence to show when a code cannot be swapped (`HANDOFF_CODE_REFUSED` unless
-accounts-api sent its own); the page offers a "Continue" that runs its `onNoToken`, never an
-automatic redirect (which could loop). One swap per code per page, so Strict Mode's second effect
+accounts-api sent its own); the page offers a "Continue" that runs its `onNoToken`. Since v0.43 the
+code leaves the address at once, and a used or run-out one (400) runs `onNoToken` by itself once a
+minute per tab (`sessionStorage` `minty-landing-stale-retry`, written before leaving, so a fresh
+code refused again stops at the sentence and never loops); 403 (another app) and no answer always
+show the sentence. One swap per code per page, so Strict Mode's second effect
 run does not spend it twice. Since v0.17 a `?token=` in the address is never stored: it goes the
 app's way back like an address with nothing.
 

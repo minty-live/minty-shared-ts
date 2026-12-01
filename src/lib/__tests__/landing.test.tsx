@@ -1,10 +1,11 @@
 // The /landing page's logic (lib/landing.ts), ported from minty-web's and minty-petty-cash-web's
 // app/__tests__/landing.test.tsx and minty-payment-request-web's app/landing/__tests__/page.test.tsx.
 // Gap 4 (2026-11-09): a one-time code is swapped for the token, which is stored before the page
-// moves on to a SAFE next; a refused code leaves the sentence to show and never redirects by
-// itself; no code - an old ?token= link included - is the app's own way back, storing nothing.
+// moves on to a SAFE next; no code - an old ?token= link included - is the app's own way back,
+// storing nothing. 2026-12-01: the code leaves the address as soon as it is read, and a used or
+// run-out one (400) goes the app's way back once a minute; any other refusal says so and waits.
 
-import { render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import { StrictMode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -54,6 +55,8 @@ beforeEach(() => {
   fetchMock.mockReset();
   vi.stubGlobal("fetch", fetchMock);
   _resetLandingForTests();
+  window.sessionStorage.clear();
+  window.history.replaceState(null, "", "/");
 });
 
 afterEach(() => vi.unstubAllGlobals());
@@ -144,14 +147,89 @@ describe("useLandingHandoff", () => {
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
-  it("a refused code shows its sentence and goes nowhere by itself", async () => {
-    const error = vi.spyOn(console, "warn").mockImplementation(() => {});
+  it("takes the code out of the address at once, keeping everything else", async () => {
+    let answer: (r: Response) => void = () => {};
+    fetchMock.mockImplementation(() => new Promise<Response>((resolve) => (answer = resolve)));
+    window.history.replaceState(
+      null,
+      "",
+      "/landing?next=%2Fa&code=c0de&entity_id=e1&entity_name=Co",
+    );
+    render(<Landing query="next=%2Fa&code=c0de&entity_id=e1&entity_name=Co" />);
+    expect(window.location.pathname).toBe("/landing");
+    expect(new URLSearchParams(window.location.search).get("code")).toBeNull();
+    expect(window.location.search).toBe("?next=%2Fa&entity_id=e1&entity_name=Co");
+    answer(new Response(JSON.stringify({ token: "t" }), { status: 200 }));
+    await waitFor(() => expect(replace).toHaveBeenCalledWith("/a"));
+  });
+
+  it("the re-render that drops the code neither goes back nor loses the token", async () => {
+    let answer: (r: Response) => void = () => {};
+    fetchMock.mockImplementation(() => new Promise<Response>((resolve) => (answer = resolve)));
+    const { rerender } = render(<Landing query="code=c0de&entity_id=e1&next=%2Fa" />);
+    rerender(<Landing query="entity_id=e1&next=%2Fa" />); // Next syncs the stripped address
+    expect(onNoToken).not.toHaveBeenCalled();
+    await act(async () => answer(new Response(JSON.stringify({ token: "t" }), { status: 200 })));
+    expect(setAuth).toHaveBeenCalledWith("t", "e1", "");
+    expect(replace).toHaveBeenCalledWith("/a");
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("a used or run-out code (400) goes the app's way back by itself, saying nothing", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    swapAnswers(400, { error: HANDOFF_CODE_REFUSED });
+    render(<Landing query="code=used&entity_id=e1&entity_name=Co&next=%2Fa" />);
+    await waitFor(() =>
+      expect(onNoToken).toHaveBeenCalledWith({
+        code: "used",
+        entityId: "e1",
+        entityName: "Co",
+        next: "/a",
+      }),
+    );
+    expect(onNoToken).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(setAuth).not.toHaveBeenCalled();
+    expect(window.sessionStorage.getItem("minty-landing-stale-retry")).not.toBeNull();
+    warn.mockRestore();
+  });
+
+  it("a second stale code within a minute shows its sentence and goes nowhere by itself", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    window.sessionStorage.setItem("minty-landing-stale-retry", String(Date.now() - 30_000));
     swapAnswers(400, { error: HANDOFF_CODE_REFUSED });
     render(<Landing query="code=used&next=%2Fa" />);
     expect(await screen.findByRole("alert")).toHaveTextContent(HANDOFF_CODE_REFUSED);
-    expect(setAuth).not.toHaveBeenCalled();
-    expect(replace).not.toHaveBeenCalled();
     expect(onNoToken).not.toHaveBeenCalled();
+    expect(replace).not.toHaveBeenCalled();
+    warn.mockRestore();
+  });
+
+  it("a stale code a minute after the last goes back by itself again", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    window.sessionStorage.setItem("minty-landing-stale-retry", String(Date.now() - 61_000));
+    swapAnswers(400, { error: HANDOFF_CODE_REFUSED });
+    render(<Landing query="code=used&next=%2Fa" />);
+    await waitFor(() => expect(onNoToken).toHaveBeenCalledTimes(1));
+    warn.mockRestore();
+  });
+
+  it("another app's code (403) or no network shows the sentence and goes nowhere by itself", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    swapAnswers(403, { error: HANDOFF_CODE_REFUSED });
+    const first = render(<Landing query="code=elsewhere&next=%2Fa" />);
+    expect(await screen.findByRole("alert")).toHaveTextContent(HANDOFF_CODE_REFUSED);
+    first.unmount();
+    _resetLandingForTests();
+    fetchMock.mockReset();
+    fetchMock.mockRejectedValue(new TypeError("Failed to fetch"));
+    render(<Landing query="code=offline&next=%2Fa" />);
+    expect(await screen.findByRole("alert")).toHaveTextContent(HANDOFF_CODE_REFUSED);
+    expect(onNoToken).not.toHaveBeenCalled();
+    expect(setAuth).not.toHaveBeenCalled();
+    expect(window.sessionStorage.getItem("minty-landing-stale-retry")).toBeNull();
+    warn.mockRestore();
     error.mockRestore();
   });
 });

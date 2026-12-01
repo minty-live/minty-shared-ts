@@ -99,10 +99,24 @@ export const HANDOFF_CODE_REFUSED =
   "This sign-in link has already been used or has run out. Open it again from Minty to continue.";
 
 /**
+ * Why a code could not be swapped: `message` is the sentence to show, `status` accounts-api's
+ * answer - 400 used, run out or forged, 403 handed to another app - or 0 with no answer at all.
+ */
+export class HandoffCodeRefused extends Error {
+  readonly status: number;
+
+  constructor(message: string, status: number) {
+    super(message);
+    this.name = "HandoffCodeRefused";
+    this.status = status;
+  }
+}
+
+/**
  * Swap the one-time code accounts-api handed over (`?code=`, gap 4) for this app's token: `POST
  * <accounts-api>/api/handoff/redeem` from this page's origin - the code is good once, for 2
- * minutes, and only from the app it was handed to. Rejects with an `Error` whose `message` is the
- * sentence to show (accounts-api's own, else `HANDOFF_CODE_REFUSED`).
+ * minutes, and only from the app it was handed to. Rejects with a `HandoffCodeRefused` whose
+ * `message` is the sentence to show (accounts-api's own, else `HANDOFF_CODE_REFUSED`).
  */
 export async function redeemHandoffCode(accountsApiUrl: string, code: string): Promise<string> {
   let response: Response;
@@ -116,7 +130,7 @@ export async function redeemHandoffCode(accountsApiUrl: string, code: string): P
     });
   } catch (err) {
     console.error("[handoff] the code could not be swapped (network)", err);
-    throw new Error(HANDOFF_CODE_REFUSED);
+    throw new HandoffCodeRefused(HANDOFF_CODE_REFUSED, 0);
   }
   const body = (await response.json().catch(() => null)) as {
     token?: unknown;
@@ -125,8 +139,9 @@ export async function redeemHandoffCode(accountsApiUrl: string, code: string): P
   if (response.ok && typeof body?.token === "string" && body.token) return body.token;
   // a used or lapsed link is ordinary (a reload, an old tab): said, not an app error
   console.warn(`[handoff] the code was refused (${response.status})`);
-  throw new Error(
+  throw new HandoffCodeRefused(
     typeof body?.error === "string" && body.error ? body.error : HANDOFF_CODE_REFUSED,
+    response.status,
   );
 }
 
