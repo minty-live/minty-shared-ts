@@ -282,6 +282,34 @@ describe("the inline pane", () => {
     expect(onClose).toHaveBeenCalledOnce();
   });
 
+  // "Fixed outline like Xero" (the owner, 2026-12-02): the file sits in a frame of a set height
+  // and scrolls inside it, so a 4-page PDF no longer pushes the form screens down.
+  it("holds the file in a fixed-height frame that scrolls inside", () => {
+    render(<FilePreviewPane item={fileToPreviewItem(file, "blob:r")} onViewFull={onClose} />);
+
+    const frame = screen.getByTestId("file-preview-frame");
+    expect(frame.className).toMatch(/(^|\s)h-\[50dvh\](\s|$)/);
+    expect(frame.className).toMatch(/sm:h-\[min\(70dvh,640px\)\]/);
+    expect(frame.className).not.toMatch(/min-h-/);
+    const scroller = within(frame).getByTestId("file-preview-scroll");
+    expect(scroller).toHaveClass("h-full", "overflow-auto");
+    expect(within(scroller).getByText("pdf: receipt.pdf")).toBeInTheDocument();
+  });
+
+  it("keeps View full in the frame's corner, outside what scrolls", () => {
+    render(<FilePreviewPane item={IMAGE} onViewFull={onClose} />);
+
+    const button = screen.getByRole("button", { name: "View full — receipt.png" });
+    expect(screen.getByTestId("file-preview-frame")).toContainElement(button);
+    expect(screen.getByTestId("file-preview-scroll")).not.toContainElement(button);
+  });
+
+  it("fits a photo inside the frame", () => {
+    render(<FilePreviewPane item={IMAGE} onViewFull={onClose} />);
+
+    expect(screen.getByAltText("receipt.png")).toHaveClass("h-full", "w-full", "object-contain");
+  });
+
   it("draws its icons in the app's own icon font", () => {
     registerFilePreviewHost({ iconClass: "material-symbols-outlined", fetchBlob: fetchProxyBlob });
     render(<FilePreviewPane item={IMAGE} onViewFull={onClose} />);

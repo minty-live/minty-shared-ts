@@ -74,12 +74,17 @@ export function PreviewBlock({
   mime,
   previewApiPath,
   layout = "embedded",
-}: AttachmentPreviewItem & { layout?: "embedded" | "fullscreen" }) {
+}: AttachmentPreviewItem & {
+  /** `pane`: inside FilePreviewPane's fixed frame - an image or HTML page fills the frame. */
+  layout?: "embedded" | "fullscreen" | "pane";
+}) {
   const mimeLower = mime.toLowerCase();
   const imgClass =
     layout === "fullscreen"
       ? "mx-auto block h-auto max-h-[calc(100dvh-7rem)] w-full object-contain"
-      : "mx-auto block h-auto max-h-[min(75vh,56rem)] w-full object-contain";
+      : layout === "pane"
+        ? "mx-auto block h-full w-full object-contain"
+        : "mx-auto block h-auto max-h-[min(75vh,56rem)] w-full object-contain";
   if (mimeLower.startsWith("image/")) {
     return (
       <PreviewImage
@@ -113,7 +118,9 @@ export function PreviewBlock({
         className={
           layout === "fullscreen"
             ? "block h-[calc(100dvh-7rem)] w-full bg-surface-card"
-            : "block h-[min(75vh,56rem)] w-full bg-surface-card"
+            : layout === "pane"
+              ? "block h-full w-full bg-surface-card"
+              : "block h-[min(75vh,56rem)] w-full bg-surface-card"
         }
       />
     );
@@ -467,9 +474,16 @@ export function FilePreviewPane({
           </p>
         </div>
       </div>
-      <div className="relative mt-3 min-h-[min(60dvh,420px)] overflow-auto rounded-lg bg-state-hover p-2 sm:p-3">
+      {/* A fixed frame, as Xero shows a bill's file (the owner, 2026-12-02): the file scrolls
+          inside it and View full stays in its corner, so a long PDF never stretches the form. */}
+      <div
+        data-testid="file-preview-frame"
+        className="relative mt-3 h-[50dvh] overflow-hidden rounded-lg bg-state-hover sm:h-[min(70dvh,640px)]"
+      >
         <ViewFullButton name={item.name} onClick={onViewFull} />
-        <PreviewBlock {...item} />
+        <div data-testid="file-preview-scroll" className="h-full overflow-auto p-2 sm:p-3">
+          <PreviewBlock {...item} layout="pane" />
+        </div>
       </div>
     </div>
   );

@@ -10,6 +10,10 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
   AI_CAUTION,
   BETA_LABEL,
+  CONFIRM_LABEL,
+  confirmed,
+  unconfirmed,
+  unconfirmedWarning,
   AiCaution,
   convertedText,
   documentWarningOf,
@@ -476,7 +480,10 @@ describe("the classic pieces", () => {
         onClear={vi.fn()}
       />,
     );
-    expect(screen.getByText("Please check").closest("div")).toHaveClass("text-status-warning-ink");
+    // the line (the sentence and its actions sit in an inner block since Confirm, 2026-12-02)
+    expect(screen.getByText("Please check").closest("div")?.parentElement).toHaveClass(
+      "text-status-warning-ink",
+    );
   });
 
   it("draw the caution under AI-filled fields: the owner's sentence, read with the form", () => {
@@ -812,6 +819,101 @@ describe("the outlines after a read (the user, 2026-11-25)", () => {
     const fresh = withoutSuggestions(read(), SPEC);
     expect(outlineOf(fresh, "amount")).toBeNull();
     expect(outlineOf(fresh, "date")).toBeNull();
+  });
+});
+
+// The owner, 2026-12-02: a small Confirm (the Beta pill's size) on every suggestion line, and a
+// warning on Add while any suggestion is not confirmed.
+describe("confirming a suggestion (the owner, 2026-12-02)", () => {
+  const read = (): ReaderState<V, F> =>
+    outlined(
+      {
+        ...start(),
+        values: { date: "2026-10-20", amount: "12" },
+        marks: { date: "medium", amount: "high" },
+        notes: { amount: { text: "x", fill: { amount: "50" }, band: "medium" } },
+        detectedName: "Kwok Transport",
+      },
+      { empty: [], check: ["date"] },
+    );
+
+  it("keeps the value and takes the marking, the outline and the check away", () => {
+    const s = confirmed(read(), "date");
+    expect(s.values.date).toBe("2026-10-20");
+    expect(s.marks.date).toBeUndefined();
+    expect(s.checks?.date).toBeUndefined();
+    expect(s.touched.date).toBe(true);
+    expect(outlineOf(s, "date")).toBeNull();
+    // the rest stays: the other suggestion, its note, the offered name
+    expect(s.marks.amount).toBe("high");
+    expect(s.notes.amount).toBeDefined();
+    expect(s.detectedName).toBe("Kwok Transport");
+  });
+
+  it("changes nothing for a field holding no suggestion", () => {
+    const s = start();
+    expect(confirmed(s, "date")).toBe(s);
+  });
+
+  it("lists the amber suggestions still to confirm, in the order asked - never the teal ones", () => {
+    // the owner, 2026-12-02: Confirm only where the read is unsure (orange "Please check")
+    const s = read(); // date is orange, amount teal
+    expect(unconfirmed(s, ["amount", "date"])).toEqual(["date"]);
+    expect(unconfirmed(confirmed(s, "date"), ["amount", "date"])).toEqual([]);
+    expect(unconfirmed(cleared(s, "date", SPEC), ["amount", "date"])).toEqual([]);
+    expect(unconfirmed(start(), ["amount", "date"])).toEqual([]);
+  });
+
+  it("words the warning for a receipt and an invoice", () => {
+    expect(unconfirmedWarning("receipt", ["amount"], "add the expense")).toEqual({
+      title: "Check the suggestions?",
+      text: "Minty filled the amount from the receipt and it isn't confirmed yet. Check it, or add the expense as it is.",
+    });
+    expect(
+      unconfirmedWarning("invoice", ["amount", "supplier", "due date"], "send the payment request"),
+    ).toEqual({
+      title: "Check the suggestions?",
+      text: "Minty filled the amount, supplier and due date from the invoice and they aren't confirmed yet. Check them, or send the payment request as it is.",
+    });
+  });
+
+  it("draws Confirm as Clear is drawn: under the sentence on a phone, at the line's end from sm", async () => {
+    const confirm = vi.fn();
+    const { rerender } = render(
+      <SuggestedLine
+        id="s1"
+        text="Please check"
+        tone="check"
+        clearLabel="Clear"
+        onClear={vi.fn()}
+      />,
+    );
+    expect(screen.queryByRole("button", { name: /Confirm/ })).toBeNull();
+
+    rerender(
+      <SuggestedLine
+        id="s1"
+        text="Please check"
+        tone="check"
+        clearLabel="Clear"
+        onClear={vi.fn()}
+        onConfirm={confirm}
+        confirmLabel="Confirm the amount"
+      />,
+    );
+    const button = screen.getByRole("button", { name: "Confirm the amount" });
+    const clear = screen.getByRole("button", { name: "Clear" });
+    expect(CONFIRM_LABEL).toBe("Confirm");
+    expect(button).toHaveTextContent("Confirm");
+    // the owner, 2026-12-02: "the same design as Clear" - every class Clear has, its 44px area too
+    for (const name of Array.from(clear.classList)) expect(button).toHaveClass(name);
+    // a phone: its own line under the sentence (outside the sentence's paragraph); sm: the line's end
+    const sentence = screen.getByText("Please check");
+    expect(sentence.parentElement).not.toContainElement(button);
+    expect(button.parentElement).toHaveClass("sm:flex");
+    expect(button).toHaveClass("sm:ml-auto");
+    await userEvent.click(button);
+    expect(confirm).toHaveBeenCalledTimes(1);
   });
 });
 

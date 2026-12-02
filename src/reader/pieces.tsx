@@ -120,18 +120,35 @@ export function ReadButton({
  * in the field's aria-describedby, so the line is read with the field. `tone="check"`: the field
  * is outlined orange, and the line is in the warning ink (the user, 2026-11-25).
  */
+/** The suggestion line's Confirm (the owner, 2026-12-02): on an amber "Please check" line only. */
+export const CONFIRM_LABEL = "Confirm";
+
+/** Clear and Confirm on a suggestion line: underlined words, 44px to tap through the ::before. */
+const LINE_ACTION =
+  "relative cursor-pointer whitespace-nowrap font-medium underline before:absolute before:-inset-x-2 before:-top-1 before:-bottom-5 hover:no-underline";
+
 export function SuggestedLine({
   id,
   text,
   clearLabel,
   onClear,
   tone = "suggested",
+  onConfirm,
+  confirmLabel = CONFIRM_LABEL,
 }: {
   id: string;
   text: string;
   clearLabel: string;
   onClear: () => void;
   tone?: "suggested" | "check";
+  /**
+   * Confirm (the owner, 2026-12-02), drawn as Clear is - under the sentence on a phone, at the
+   * line's end from sm: the suggestion is right, the form keeps the value and drops the marking
+   * (`confirmed`). Forms give it to amber `check` lines only (the unsure reads). Without it, none.
+   */
+  onConfirm?: () => void;
+  /** Confirm's accessible name - a field's own ("Confirm the amount"), never the form's submit. */
+  confirmLabel?: string;
 }) {
   const ink = tone === "check" ? "text-status-warning-ink" : "text-text-link";
   // The sparkle stays at the start and the sentence wraps beside it, with Clear after its last word
@@ -147,17 +164,26 @@ export function SuggestedLine({
       >
         <path d="M12 2l2.4 6.2L21 10l-6.6 1.8L12 18l-2.4-6.2L3 10l6.6-1.8L12 2z" />
       </svg>
-      <p className="min-w-0 break-words">
-        <span id={id}>{text}</span>{" "}
-        <button
-          type="button"
-          onClick={onClear}
-          aria-label={clearLabel}
-          className="relative cursor-pointer whitespace-nowrap font-medium underline before:absolute before:-inset-x-2 before:-top-1 before:-bottom-5 hover:no-underline"
-        >
-          Clear
-        </button>
-      </p>
+      <div className="min-w-0 flex-1 sm:flex sm:items-start sm:gap-x-3">
+        <p className="min-w-0 break-words">
+          <span id={id}>{text}</span>{" "}
+          <button type="button" onClick={onClear} aria-label={clearLabel} className={LINE_ACTION}>
+            Clear
+          </button>
+        </p>
+        {onConfirm ? (
+          // Clear's design (the owner, 2026-12-02): its own line under the sentence on a phone,
+          // the line's end from sm
+          <button
+            type="button"
+            onClick={onConfirm}
+            aria-label={confirmLabel}
+            className={`${LINE_ACTION} sm:ml-auto`}
+          >
+            {CONFIRM_LABEL}
+          </button>
+        ) : null}
+      </div>
     </div>
   );
 }

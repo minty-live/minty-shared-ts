@@ -347,6 +347,57 @@ export function cleared<V, F extends string>(
   );
 }
 
+/**
+ * Confirm (the owner, 2026-12-02): the person says a suggestion is right - the value stays, the
+ * field is theirs (touched), and its marking and outline go, as if they had typed it. Its note and
+ * the offered supplier name stay (a new contact is still made on save). Only for a marked field.
+ */
+export function confirmed<V, F extends string>(
+  state: ReaderState<V, F>,
+  field: NoInfer<F>,
+): ReaderState<V, F> {
+  if (!state.marks[field]) return state;
+  const marks = { ...state.marks };
+  delete marks[field];
+  return without(
+    { ...state, marks, touched: { ...state.touched, [field]: true as const } },
+    field,
+    "empties",
+    "checks",
+  );
+}
+
+/**
+ * The amber suggestions still to confirm (the owner, 2026-12-02: Confirm only where the read is
+ * unsure - orange "Please check"), in the form's order (`fields`): the warning on submit asks about
+ * these. A teal suggestion is never asked about.
+ */
+export function unconfirmed<V, F extends string>(
+  state: ReaderState<V, F>,
+  fields: readonly NoInfer<F>[],
+): F[] {
+  return fields.filter((f) => outlineOf(state, f) === "check");
+}
+
+/**
+ * The warning on Add while suggestions are not confirmed (the owner, 2026-12-02), Part 11's issue
+ * then action. `names` are the fields as the form says them; `action` how the form's button goes on
+ * ("add the expense").
+ */
+export function unconfirmedWarning(
+  document: ReadDocument,
+  names: readonly string[],
+  action: string,
+): { title: string; text: string } {
+  const list =
+    names.length > 1 ? `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}` : names[0];
+  const one = names.length === 1;
+  return {
+    title: "Check the suggestions?",
+    text: `Minty filled the ${list} from the ${document} and ${one ? "it isn't" : "they aren't"} confirmed yet. Check ${one ? "it" : "them"}, or ${action} as it is.`,
+  };
+}
+
 /** "Use the value from the document": the note's value goes in, marked as suggested. */
 export function usedNote<V, F extends string>(
   state: ReaderState<V, F>,
