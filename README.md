@@ -371,6 +371,16 @@ only the app's 30-minute token running out - renewed quietly, no pop-up. Each ap
 `lib/sessionExpired.ts` is its seam over this store (its callers and tests use it). Needs the
 `@source` line.
 
+### "Accept Minty's terms to continue" (`@minty/shared/termsOwed`, v0.44)
+
+The T&C rework (2026-12-02, fail closed): every Minty API answers a person who still owes the
+Terms - or cannot be shown not to - with 403 `{code: "terms_acceptance_required"}`
+(minty-shared-py v0.30 `tokens.terms_owed_body`). `isTermsOwed(status, body)` reads that (the code
+alone, never the sentence); `goToTermsPanel(url)` goes there once (later calls change nothing).
+minty-web asks its own Terms gate again; every other app goes to `termsPanelUrl(ACCOUNTS_API_URL)`
+- accounts-api's `/entity`, which hands the browser to minty-web's company list, where the
+acceptance panel opens.
+
 ### The Minty cat and "Talk to Minty" (`@minty/shared/contact`, v0.14)
 
 The cat at the bottom right of every app (owner, 2026-11-05). A click opens a pop-up on the cat
