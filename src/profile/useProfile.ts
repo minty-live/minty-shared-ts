@@ -60,6 +60,8 @@ export function useProfile(api: ProfileApi, notify: ProfileNotify) {
   const [saveError, setSaveError] = useState<string | null>(null);
   // The email field has been left, or Save tried: from then its shape is checked as it is typed.
   const [emailChecked, setEmailChecked] = useState(false);
+  // The Marketing emails switch, saving (it saves at once, on its own).
+  const [marketingSaving, setMarketingSaving] = useState(false);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -134,6 +136,27 @@ export function useProfile(api: ProfileApi, notify: ProfileNotify) {
     }
   }, [api, notify, profile, draft, saving, entityId, attempt, stopEditing]);
 
+  // Communication preferences (the T&C rework, 2026-12-03): the switch saves at once; accounts-api
+  // writes a marketing_consent row (source "profile") only when the choice changes.
+  const setMarketing = useCallback(
+    async (on: boolean) => {
+      if (!profile || marketingSaving) return;
+      setMarketingSaving(true);
+      try {
+        const fresh = await api.save({ marketing: on }, entityId);
+        setLoaded({ attempt, profile: fresh, error: null });
+        notify(SAVED, "success");
+      } catch (err) {
+        if (!(isRefusal(err) && err.status === 401)) {
+          notify(isRefusal(err) ? err.message : SAVE_FAILED, "error");
+        }
+      } finally {
+        setMarketingSaving(false);
+      }
+    },
+    [api, notify, profile, marketingSaving, entityId, attempt],
+  );
+
   return {
     status,
     error: status === "error" ? (loaded?.error ?? LOAD_FAILED) : null,
@@ -150,5 +173,7 @@ export function useProfile(api: ProfileApi, notify: ProfileNotify) {
     stopEditing,
     change,
     save,
+    marketingSaving,
+    setMarketing,
   };
 }

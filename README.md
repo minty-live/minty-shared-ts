@@ -489,6 +489,14 @@ Subscription to the host's `links.subscriptions()`. `load(signal)` is the app's 
 subscription-api's `GET /api/me/subscriptions`, every page, resolving `{ entities }`; same refusal
 rules as `api`.
 
+**Communication preferences (v0.47, the T&C rework, 2026-12-03):** under the details card, a
+"Marketing emails" switch ("Receive news, product updates, tips and offers about Minty products and
+services by email."), saved at once through the app's own `api.save({ marketing })` - every app's
+`save` already sends its argument as accounts-api's `PATCH /api/me/profile` body, so no app code
+changes. accounts-api records a change as a `marketing_consent` row (source `profile`) and answers
+`user.marketing`; the card is drawn only when the profile says where the switch stands (an older
+accounts-api: no card). A refusal is a toast and the switch stays where it was.
+
 `PROFILE_ASSETS` lists its five `public/profile/` files, under the same contract as
 `SIDEBAR_ASSETS`. minty-web and minty-payment-request-web still render their own copies (with
 the PASSWORD row) until they bump past v0.5 - a change to the panel touches all of them until then.

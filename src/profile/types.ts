@@ -13,6 +13,12 @@ export type ProfileUser = {
   /** The avatar's letters; "?" with no name at all. */
   initials: string;
   email: string;
+  /**
+   * Marketing emails on (the T&C rework, 2026-12-03): the person's latest marketing choice, Off
+   * when they never made one. Absent from an accounts-api older than that - the Communication
+   * preferences card is then not drawn.
+   */
+  marketing?: boolean;
 };
 
 export type ProfileCompany = {
@@ -30,6 +36,9 @@ export type Profile = { user: ProfileUser; entity: ProfileCompany | null };
 
 export type ProfileChanges = Partial<Pick<ProfileUser, "first_name" | "last_name" | "email">>;
 
+/** What a save may send: the details, or the Marketing emails switch on its own. */
+export type ProfileSave = ProfileChanges & { marketing?: boolean };
+
 /**
  * The app's two calls. `entityId` is the company in the app's cookie ("" for none): Flask then
  * names the company, the person's role there and its modules (`?entity=`).
@@ -40,7 +49,7 @@ export type ProfileChanges = Partial<Pick<ProfileUser, "first_name" | "last_name
  */
 export type ProfileApi = {
   load(entityId: string, signal: AbortSignal): Promise<Profile>;
-  save(changes: ProfileChanges, entityId: string): Promise<Profile>;
+  save(changes: ProfileSave, entityId: string): Promise<Profile>;
 };
 
 export type ProfileRefusal = { status: number; message: string };

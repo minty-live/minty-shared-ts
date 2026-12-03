@@ -164,6 +164,41 @@ describe.each<Look>(["v2", "classic"])("ProfilePanel (%s)", (each) => {
     expect(email.className.split(/\s+/)).not.toContain(red);
   });
 
+  it("Communication preferences: the switch saves Marketing emails at once and says so", async () => {
+    const off = { ...SCOPED, user: { ...SCOPED.user, marketing: false } };
+    api.load.mockResolvedValue(off);
+    api.save.mockResolvedValue({ ...off, user: { ...off.user, marketing: true } });
+    show();
+    const view = await openPanel();
+    const card = within(await view.findByRole("region", { name: "Communication preferences" }));
+    const toggle = card.getByRole("switch", { name: "Marketing emails" });
+    expect(toggle).toHaveAttribute("aria-checked", "false");
+    await userEvent.click(toggle);
+    expect(api.save).toHaveBeenCalledWith({ marketing: true }, "e-company-a");
+    await waitFor(() => expect(toggle).toHaveAttribute("aria-checked", "true"));
+    expect(notify).toHaveBeenCalledWith(expect.any(String), "success");
+  });
+
+  it("Communication preferences: a refusal is told, and the switch stays where it was", async () => {
+    const on = { ...SCOPED, user: { ...SCOPED.user, marketing: true } };
+    api.load.mockResolvedValue(on);
+    api.save.mockRejectedValue({ status: 500, message: "That didn't save." });
+    show();
+    const view = await openPanel();
+    const toggle = await view.findByRole("switch", { name: "Marketing emails" });
+    await userEvent.click(toggle);
+    await waitFor(() => expect(notify).toHaveBeenCalledWith("That didn't save.", "error"));
+    expect(toggle).toHaveAttribute("aria-checked", "true");
+  });
+
+  it("no Communication preferences when the profile does not say (an older accounts-api)", async () => {
+    api.load.mockResolvedValue(SCOPED);
+    show();
+    const view = await openPanel();
+    await view.findByText(SCOPED.user.email);
+    expect(view.queryByRole("region", { name: "Communication preferences" })).toBeNull();
+  });
+
   it("a failed read offers to try again; a 401 shows nothing (the app is already re-signing in)", async () => {
     api.load
       .mockRejectedValueOnce(new TypeError("Failed to fetch"))

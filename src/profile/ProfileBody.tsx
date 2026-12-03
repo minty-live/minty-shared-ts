@@ -10,6 +10,7 @@
 import type { ReactNode } from "react";
 
 import type { Look } from "../sidebar/looks";
+import { CommunicationCard } from "./CommunicationCard";
 import { DetailsCard } from "./DetailsCard";
 import { LogOutButton, ProfileError, ProfileHero, ProfileLoading } from "./ProfileParts";
 import type { ProfileModel } from "./useProfile";
@@ -48,6 +49,14 @@ export function ProfileBody({
             onSave={p.save}
             look={L}
           />
+          {typeof p.profile.user.marketing === "boolean" ? (
+            <CommunicationCard
+              on={p.profile.user.marketing}
+              saving={p.marketingSaving}
+              onChange={(on) => void p.setMarketing(on)}
+              look={L}
+            />
+          ) : null}
           {subscriptions}
         </>
       ) : null}
