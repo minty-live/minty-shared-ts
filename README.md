@@ -489,7 +489,7 @@ Subscription to the host's `links.subscriptions()`. `load(signal)` is the app's 
 subscription-api's `GET /api/me/subscriptions`, every page, resolving `{ entities }`; same refusal
 rules as `api`.
 
-**Communication preferences (v0.47, the T&C rework, 2026-12-03):** under the details card, a
+**Communication preferences (v0.47-v0.48, the T&C rework, 2026-12-03; v0.48 its own card padding and a 12px sentence):** under the details card, a
 "Marketing emails" switch ("Receive news, product updates, tips and offers about Minty products and
 services by email."), saved at once through the app's own `api.save({ marketing })` - every app's
 `save` already sends its argument as accounts-api's `PATCH /api/me/profile` body, so no app code

@@ -51,6 +51,10 @@ export const PROFILE_LOOK = {
       "h-11 cursor-pointer rounded-lg bg-action-primary px-4 text-body-m font-semibold text-action-on-primary hover:bg-action-primary-hover active:bg-action-primary-pressed",
     /* DetailsCard */
     card: "mt-8 rounded-lg border border-border-default bg-surface-card px-4 pb-4 pt-2 sm:px-5 sm:pb-5",
+    /* CommunicationCard (v0.47): no Edit row, so even padding; the sentence is at least 12px */
+    commsCard:
+      "mt-2.5 flex items-start gap-4 rounded-lg border border-border-default bg-surface-card p-4 sm:p-5",
+    commsText: "mt-1 text-body-s text-text-secondary",
     editRow: "-mr-2 flex justify-end sm:-mr-3",
     editButton:
       "min-h-11 cursor-pointer rounded-lg px-2 text-body-s font-semibold text-text-link hover:bg-state-hover hover:underline disabled:cursor-default",
@@ -121,6 +125,9 @@ export const PROFILE_LOOK = {
     action:
       "cursor-pointer rounded-[12px] bg-action-primary px-5 py-2 text-sm font-semibold text-action-on-primary hover:bg-action-primary-hover active:bg-action-primary-pressed",
     card: "relative mt-8 rounded-[12px] bg-surface-card px-[19px] pb-[15px] pt-[35px]",
+    /* CommunicationCard (v0.47): no Edit in the corner, so even padding; the sentence is 12px */
+    commsCard: "mt-2.5 flex items-start gap-4 rounded-[12px] bg-surface-card px-[19px] py-[15px]",
+    commsText: "mt-1 text-[12px] leading-[18px] text-text-secondary",
     // The original's Edit sits in the card's corner (absolute), with no row of its own.
     editRow: "contents",
     editButton:

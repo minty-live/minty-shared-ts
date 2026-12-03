@@ -33,12 +33,12 @@ export function CommunicationCard({
   return (
     <section aria-label={COMMUNICATION_COPY.title} className="mt-8">
       <h3 className={L.overviewTitle}>{COMMUNICATION_COPY.title}</h3>
-      <div className={`${L.card} mt-2.5 flex items-start gap-4`}>
+      <div className={L.commsCard}>
         <div className="min-w-0 flex-1">
           <p id={labelId} className={L.value}>
             {COMMUNICATION_COPY.label}
           </p>
-          <p id={textId} className={`${L.label} mt-1`}>
+          <p id={textId} className={L.commsText}>
             {COMMUNICATION_COPY.text}
           </p>
         </div>
