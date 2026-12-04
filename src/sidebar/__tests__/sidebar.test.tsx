@@ -346,9 +346,14 @@ describe("the Auto / Light / Dark button, top right of the sidebar (2026-12-04)"
     expect(await button("Auto", "Light")).toBeInTheDocument();
   });
 
-  it.each(["classic", "v2"] as const)("%s draws the toggle in colors.css's roles, a 44px target", (look) => {
-    const slot = SIDEBAR_LOOK[look].themeToggle;
-    expect(slot).toMatch(/(?:^|\s)(?:size-11|h-\[44px\] w-\[44px\])(?=\s|$)/);
-    expect(slot).not.toMatch(/#[0-9a-f]{3,8}\b|\b(?:bg|text|border)-(?:white|black|gray|slate)\b/i);
-  });
+  it.each(["classic", "v2"] as const)(
+    "%s draws the toggle in colors.css's roles, a 44px target",
+    (look) => {
+      const slot = SIDEBAR_LOOK[look].themeToggle;
+      expect(slot).toMatch(/(?:^|\s)(?:size-11|h-\[44px\] w-\[44px\])(?=\s|$)/);
+      expect(slot).not.toMatch(
+        /#[0-9a-f]{3,8}\b|\b(?:bg|text|border)-(?:white|black|gray|slate)\b/i,
+      );
+    },
+  );
 });

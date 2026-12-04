@@ -33,7 +33,10 @@ export type StripeRoleColours = Record<keyof typeof STRIPE_ROLES, string> & {
 
 function hexToRgb(hex: string): [number, number, number] {
   const m = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(hex);
-  if (!m) throw new Error(`[stripeAppearance] ${STRIPE_ROLES.borderFocus} is not a #rrggbb colour: ${hex}`);
+  if (!m)
+    throw new Error(
+      `[stripeAppearance] ${STRIPE_ROLES.borderFocus} is not a #rrggbb colour: ${hex}`,
+    );
   return [parseInt(m[1], 16), parseInt(m[2], 16), parseInt(m[3], 16)];
 }
 
@@ -42,7 +45,8 @@ export function stripeRoleColours(): StripeRoleColours {
   const style = getComputedStyle(document.documentElement);
   const read = (role: string) => {
     const value = style.getPropertyValue(role).trim();
-    if (!value) throw new Error(`[stripeAppearance] ${role} is not set on <html> - is colors.css loaded?`);
+    if (!value)
+      throw new Error(`[stripeAppearance] ${role} is not set on <html> - is colors.css loaded?`);
     return value;
   };
   const colours = Object.fromEntries(
@@ -68,7 +72,10 @@ export type StripeAppearance = {
   rules?: Record<string, Record<string, string>>;
 };
 
-export type AppearanceFor = (colours: StripeRoleColours, theme: "stripe" | "night") => StripeAppearance;
+export type AppearanceFor = (
+  colours: StripeRoleColours,
+  theme: "stripe" | "night",
+) => StripeAppearance;
 
 /**
  * The card sheet's fields (onboarding's 01-D, which minty-web's sheet draws too): one form in both

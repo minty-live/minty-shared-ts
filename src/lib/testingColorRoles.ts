@@ -27,7 +27,9 @@ function lightRoles(): Map<string, string> {
     return ref && vars.has(ref[1]) ? resolve(vars.get(ref[1]) as string) : value;
   };
   resolved = new Map(
-    [...vars].filter(([name]) => name.startsWith("--color-")).map(([name, value]) => [name, resolve(value)]),
+    [...vars]
+      .filter(([name]) => name.startsWith("--color-"))
+      .map(([name, value]) => [name, resolve(value)]),
   );
   return resolved;
 }

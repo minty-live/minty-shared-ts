@@ -17,7 +17,9 @@ const declarations = (block: string) =>
 
 const primitives = declarations(light.slice(0, light.indexOf("@theme")));
 const lightRoles = new Map(
-  [...declarations(light.slice(light.indexOf("@theme")))].filter(([name]) => name.startsWith("--color-")),
+  [...declarations(light.slice(light.indexOf("@theme")))].filter(([name]) =>
+    name.startsWith("--color-"),
+  ),
 );
 const darkRoles = declarations(dark);
 
@@ -63,11 +65,13 @@ function resolve(role: string, theme: "light" | "dark"): string {
   for (let hops = 0; value && hops < 8; hops++) {
     const ref = /^var\((--[a-z0-9-]+)\)$/.exec(value);
     if (!ref) break;
-    value = (ref[1].startsWith("--color-") && theme === "dark" && darkRoles.get(ref[1])) ||
+    value =
+      (ref[1].startsWith("--color-") && theme === "dark" && darkRoles.get(ref[1])) ||
       lightRoles.get(ref[1]) ||
       primitives.get(ref[1]);
   }
-  if (!value || !/^#[0-9a-f]{6}$/i.test(value)) throw new Error(`${role} (${theme}) is not a hex: ${value}`);
+  if (!value || !/^#[0-9a-f]{6}$/i.test(value))
+    throw new Error(`${role} (${theme}) is not a hex: ${value}`);
   return value.toLowerCase();
 }
 
@@ -104,7 +108,7 @@ describe("colors.css", () => {
 });
 
 describe("colors.css - Dark (owner, 2026-12-04; the device or the sidebar's theme button)", () => {
-  it("draws Dark from <html data-theme=\"dark\"> alone - one switch, set by @minty/shared/theme", () => {
+  it('draws Dark from <html data-theme="dark"> alone - one switch, set by @minty/shared/theme', () => {
     expect(darkStart).toBeGreaterThan(0);
     // System is resolved by the theme script, so the device setting never paints Dark on its own
     // (a Light choice on a dark device stays Light)
@@ -117,7 +121,9 @@ describe("colors.css - Dark (owner, 2026-12-04; the device or the sidebar's them
   });
 
   it("gives every role a Dark value, unless it is the same in both themes on purpose", () => {
-    const missing = [...lightRoles.keys()].filter((role) => !darkRoles.has(role) && !SAME_IN_BOTH.has(role));
+    const missing = [...lightRoles.keys()].filter(
+      (role) => !darkRoles.has(role) && !SAME_IN_BOTH.has(role),
+    );
     expect(missing).toEqual([]);
     // and a same-in-both role really has no Dark override (the list stays honest)
     expect([...SAME_IN_BOTH].filter((role) => darkRoles.has(role))).toEqual([]);
@@ -170,7 +176,9 @@ describe("colors.css - Dark (owner, 2026-12-04; the device or the sidebar's them
 
   it("keeps the Primary CTA's white label in both themes (D-02; the owner's 2.29:1 exception)", () => {
     expect(resolve("--color-action-on-primary", "dark")).toBe("#ffffff");
-    expect(resolve("--color-action-primary", "dark")).toBe(resolve("--color-action-primary", "light"));
+    expect(resolve("--color-action-primary", "dark")).toBe(
+      resolve("--color-action-primary", "light"),
+    );
   });
 
   it("keeps the always-white paper white in Dark (PDF and invoice pages)", () => {
