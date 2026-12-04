@@ -97,6 +97,52 @@ export function fieldProblem(field: ContactField, raw: string, stage: Stage): st
   return null;
 }
 
+/**
+ * Files attached to the message (user, 2026-12-04): optional, at most `FILES_MAX`, `FILES_MAX_BYTES`
+ * together, of these kinds only. minty-accounts-api's `hub/contact.py` holds the same list and
+ * checks each file's content too - change the two together.
+ */
+export const FILES_MAX = 5;
+export const FILES_MAX_BYTES = 10 * 1024 * 1024;
+export const FILE_EXTENSIONS = [
+  ".jpg",
+  ".jpeg",
+  ".png",
+  ".webp",
+  ".heic",
+  ".heif",
+  ".pdf",
+  ".xlsx",
+  ".xls",
+  ".csv",
+  ".docx",
+] as const;
+/** The picker's `accept`. */
+export const FILES_ACCEPT = FILE_EXTENSIONS.join(",");
+
+export const FILES_TOO_MANY = `That's more than ${FILES_MAX} files. Attach ${FILES_MAX} or fewer.`;
+export const FILES_TOO_BIG = `These files are over ${FILES_MAX_BYTES / 1024 / 1024} MB together. Remove one or attach smaller files.`;
+export const fileNotAllowed = (name: string) =>
+  `${name} can't be attached. Attach photos, PDFs, spreadsheets, CSV or Word files.`;
+export const fileEmpty = (name: string) => `${name} is empty. Attach the file again.`;
+
+const extensionOf = (name: string) => {
+  const dot = name.lastIndexOf(".");
+  return dot < 0 ? "" : name.slice(dot).toLowerCase();
+};
+
+/** The attached files' one problem, or null. */
+export function filesProblem(files: readonly { name: string; size: number }[]): string | null {
+  if (files.length > FILES_MAX) return FILES_TOO_MANY;
+  for (const f of files) {
+    if (!(FILE_EXTENSIONS as readonly string[]).includes(extensionOf(f.name)))
+      return fileNotAllowed(f.name);
+    if (f.size <= 0) return fileEmpty(f.name);
+  }
+  if (files.reduce((sum, f) => sum + f.size, 0) > FILES_MAX_BYTES) return FILES_TOO_BIG;
+  return null;
+}
+
 /** The message's problem - `fieldProblem("message", ...)`, kept for callers that only write it. */
 export function messageProblem(raw: string, stage: "typing" | "submitted"): string | null {
   return fieldProblem("message", raw, stage);

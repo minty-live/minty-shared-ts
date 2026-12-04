@@ -15,10 +15,14 @@
 
 import { createPortal } from "react-dom";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
+import { formatFileSize } from "../lib/fileSize";
 import { isHeic } from "../lib/heic";
 import { requireFilePreviewHost } from "./host";
 import { PdfJsCanvasPreview } from "./PdfPreview";
 import { pushAppScrollLock } from "../lib/scrollLock";
+
+// Kept importable from here (`./index.ts`); it lives in lib/ so the contact chat need not load pdf.js.
+export { formatFileSize };
 
 const MIN_SCALE = 0.6;
 const MAX_SCALE = 3;
@@ -407,17 +411,6 @@ export function ViewFullButton({ name, onClick }: { name: string; onClick: () =>
       </span>
     </button>
   );
-}
-
-/** A file size as Add Payment shows it: "820 B", "12.4 KB", "3.1 MB". */
-export function formatFileSize(bytes: number): string {
-  if (!Number.isFinite(bytes) || bytes < 0) return "—";
-  if (bytes < 1024) return `${bytes} B`;
-  const kb = bytes / 1024;
-  if (kb < 1024) return `${kb.toFixed(1)} KB`;
-  const mb = kb / 1024;
-  if (mb < 1024) return `${mb.toFixed(1)} MB`;
-  return `${(mb / 1024).toFixed(1)} GB`;
 }
 
 /** The Material Symbols glyph and colour role for a file name: PDF, image, HTML or any file. */

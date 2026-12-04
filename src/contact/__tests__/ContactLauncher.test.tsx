@@ -21,6 +21,7 @@ import {
   TOPICS,
   type ContactAction,
   type ContactLauncherProps,
+  contactFormData,
   useContactActions,
 } from "../index";
 import { _resetContactActionsForTests } from "../actions";
@@ -548,6 +549,7 @@ describe("the chat", () => {
       company: "Company A Limited",
       topic: "Technical issue",
       message: "My report won't open.",
+      files: [],
       app: "minty-web",
       entity: "e-company-a",
     });
@@ -741,6 +743,177 @@ describe("the chat", () => {
     await view.findByText(/Sent!/);
     const hop = (await cat()).querySelector("span")!;
     expect(hop).toHaveClass("animate-minty-hop", "motion-reduce:animate-none");
+  });
+});
+
+describe("attaching files (user, 2026-12-04)", () => {
+  beforeEach(() => {
+    show();
+  });
+
+  const file = (name: string, size = 1024, type = "") => {
+    const f = new File(["x"], name, { type });
+    Object.defineProperty(f, "size", { value: size });
+    return f;
+  };
+  const picker = () => chat().querySelector<HTMLInputElement>('input[type="file"]')!;
+  const attach = (files: File[]) => fireEvent.change(picker(), { target: { files } });
+  const attached = (view: View) =>
+    within(view.getByRole("list", { name: "Attached files" }))
+      .getAllByRole("listitem")
+      .map((li) => li.textContent);
+
+  async function toMessage() {
+    const view = await openSupport();
+    await answer(view, "Your name", "Olive Vine");
+    await answer(view, "Your email", "olive@test.com");
+    await answer(view, "Your company", "Olive Tree Cafe");
+    await userEvent.click(view.getByRole("button", { name: "Technical issue" }));
+    return view;
+  }
+
+  it("offers a paperclip on the message question only, opening a picker for several files of the allowed kinds", async () => {
+    const view = await openSupport();
+    expect(view.queryByRole("button", { name: "Attach files" })).toBeNull();
+    await answer(view, "Your name", "Olive Vine");
+    await answer(view, "Your email", "olive@test.com");
+    await answer(view, "Your company", "Olive Tree Cafe");
+    await userEvent.click(view.getByRole("button", { name: "Technical issue" }));
+
+    const clip = view.getByRole("button", { name: "Attach files" });
+    expect(clip).toHaveClass("size-11");
+    expect(picker()).toHaveAttribute("multiple");
+    expect(picker().accept).toBe(".jpg,.jpeg,.png,.webp,.heic,.heif,.pdf,.xlsx,.xls,.csv,.docx");
+    const opened = vi.spyOn(picker(), "click");
+    await userEvent.click(clip);
+    expect(opened).toHaveBeenCalled();
+  });
+
+  it("lists the files picked with their sizes, adds a second pick to the first, and removes one", async () => {
+    const view = await toMessage();
+    attach([file("error.png", 2048), file("report.pdf", 3 * 1024 * 1024)]);
+    expect(attached(view)).toEqual([
+      expect.stringContaining("error.png"),
+      expect.stringContaining("report.pdf"),
+    ]);
+    expect(attached(view)[1]).toContain("3.0 MB");
+    attach([file("export.xlsx")]);
+    expect(attached(view)).toHaveLength(3);
+    expect(view.getByText("3 / 5 files")).toBeInTheDocument();
+
+    await userEvent.click(view.getByRole("button", { name: "Remove report.pdf" }));
+    expect(attached(view)).toEqual([
+      expect.stringContaining("error.png"),
+      expect.stringContaining("export.xlsx"),
+    ]);
+  });
+
+  it("refuses a pick past five files, past 10 MB together, of another kind, or empty - keeping what was there", async () => {
+    const view = await toMessage();
+    attach([file("a.png")]);
+
+    attach(["b", "c", "d", "e", "f"].map((n) => file(`${n}.png`)));
+    expect(view.getByText("That's more than 5 files. Attach 5 or fewer.")).toBeInTheDocument();
+    expect(attached(view)).toHaveLength(1);
+
+    attach([file("big.pdf", 10 * 1024 * 1024)]);
+    expect(
+      view.getByText("These files are over 10 MB together. Remove one or attach smaller files."),
+    ).toBeInTheDocument();
+
+    attach([file("setup.exe")]);
+    expect(
+      view.getByText(
+        "setup.exe can't be attached. Attach photos, PDFs, spreadsheets, CSV or Word files.",
+      ),
+    ).toBeInTheDocument();
+
+    attach([file("blank.csv", 0)]);
+    expect(view.getByText("blank.csv is empty. Attach the file again.")).toBeInTheDocument();
+    expect(attached(view)).toHaveLength(1);
+
+    // a good pick clears the sentence
+    attach([file("b.jpg")]);
+    expect(view.queryByText(/is empty/)).toBeNull();
+    expect(attached(view)).toHaveLength(2);
+  });
+
+  it("shows the files under the message, reviews them with their own Edit, and sends them", async () => {
+    send.mockResolvedValue({ reply_to: "olive@test.com" });
+    const view = await toMessage();
+    const png = file("error.png");
+    const pdf = file("report.pdf");
+    attach([png, pdf]);
+    await answer(view, "Your message", "See attached.");
+
+    expect(view.getByText("Attached: error.png, report.pdf")).toBeInTheDocument();
+    expect(reviewValue(view, "Files")).toBe("error.png\nreport.pdf");
+
+    await userEvent.click(view.getByRole("button", { name: "Edit files" }));
+    expect(view.getByLabelText("Your message")).toHaveValue("See attached.");
+    await userEvent.click(view.getByRole("button", { name: "Remove error.png" }));
+    await userEvent.click(view.getByRole("button", { name: "Save answer" }));
+    expect(reviewValue(view, "Files")).toBe("report.pdf");
+
+    await userEvent.click(view.getByRole("button", { name: "Send" }));
+    await waitFor(() => expect(send).toHaveBeenCalled());
+    expect(send.mock.calls[0][0].files).toEqual([pdf]);
+  });
+
+  it("reviews None when nothing is attached, and starts the next chat with no files", async () => {
+    send.mockResolvedValue({ reply_to: "olive@test.com" });
+    let view = await toMessage();
+    attach([file("error.png")]);
+    await answer(view, "Your message", "First");
+    await userEvent.click(view.getByRole("button", { name: "Send" }));
+    await userEvent.click(await view.findByRole("button", { name: "Ask something else" }));
+
+    view = within(chat());
+    await userEvent.click(view.getByRole("button", { name: "Contact Support" }));
+    await answer(view, "Your name", "Olive Vine");
+    await answer(view, "Your email", "olive@test.com");
+    await answer(view, "Your company", "Olive Tree Cafe");
+    await userEvent.click(view.getByRole("button", { name: "Technical issue" }));
+    expect(view.queryByRole("list", { name: "Attached files" })).toBeNull();
+    await answer(view, "Your message", "Second");
+    expect(reviewValue(view, "Files")).toBe("None");
+  });
+});
+
+describe("contactFormData", () => {
+  it("puts every answer in a form, each file as a files part, and the company only when there is one", () => {
+    const a = new File(["a"], "a.png");
+    const b = new File(["b"], "b.pdf");
+    const form = contactFormData({
+      name: "Olive Vine",
+      email: "olive@test.com",
+      company: "Olive Tree Cafe",
+      topic: "Technical issue",
+      message: "Hi",
+      files: [a, b],
+      app: "minty-web",
+      entity: "e-1",
+    });
+    expect(form.get("name")).toBe("Olive Vine");
+    expect(form.get("email")).toBe("olive@test.com");
+    expect(form.get("company")).toBe("Olive Tree Cafe");
+    expect(form.get("topic")).toBe("Technical issue");
+    expect(form.get("message")).toBe("Hi");
+    expect(form.get("app")).toBe("minty-web");
+    expect(form.get("entity")).toBe("e-1");
+    expect(form.getAll("files").map((f) => (f as File).name)).toEqual(["a.png", "b.pdf"]);
+
+    const none = contactFormData({
+      name: "O",
+      email: "o@x.com",
+      company: "C",
+      topic: "Something else",
+      message: "m",
+      files: [],
+      app: "minty-web",
+    });
+    expect(none.has("entity")).toBe(false);
+    expect(none.getAll("files")).toEqual([]);
   });
 });
 

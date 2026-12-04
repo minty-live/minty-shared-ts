@@ -400,16 +400,22 @@ a time - name, email, company (the viewer's name and email, and the company it i
 answers when the app knows them - `Viewer.email` is optional; an app that has none passes
 `loadEmail`, asked once a page and only when Contact Support opens),
 the topic (`TOPICS`, rows in the chat) and the message - each checked as it is typed, the email
-with Flask's rule (English only, an address and no markup). Then a review of every answer, each
+with Flask's rule (English only, an address and no markup). A paperclip beside the message box
+attaches files (v0.49, user 2026-12-04): optional, up to 5 (`FILES_MAX`), 10 MB together
+(`FILES_MAX_BYTES`), photos (JPEG, PNG, WebP, HEIC/HEIF), PDF, XLSX, XLS, CSV or DOCX
+(`FILE_EXTENSIONS`, `filesProblem`); they show as removable chips under the box and as the review's
+Files row, whose Edit goes back to the message. Then a review of every answer, each
 with its own Edit, and Send. The header's back arrow goes back to the main topics (the answers kept), "Ask
 something else" starts over after a send. No AI: `script.ts` is a reducer, so a chat bot can
 replace it later without touching the window.
 
 ```tsx
-<ContactLauncher send={(m) => postToFlask("/api/me/contact", m)} notify={toast.show} />
+<ContactLauncher send={(m) => postForm("/api/me/contact", contactFormData(m))} notify={toast.show} />
 ```
 
-- `send` posts `{name, email, company, topic, message, app, entity?}` to Flask's `POST /api/me/contact` (bearer;
+- `send` posts `contactFormData(m)` - a multipart form of `name, email, company, topic, message,
+  app, entity?` plus a `files` part per file (v0.49; JSON until v0.48) - to minty-accounts-api's
+  `POST /api/me/contact` with no Content-Type of its own (bearer;
   minty-onboarding-web through minty-onboarding-api's `/api/onboarding/me/contact`) and resolves
   with `{reply_to}`; a refusal throws an `Error` whose `message` is the sentence to show. The app
   id and company id come from the sidebar host; Flask also names the signed-in account.

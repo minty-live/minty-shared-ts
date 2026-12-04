@@ -12,6 +12,10 @@
  * (owner, 2026-11-05 - it was a "Change topic" button at the bottom) goes back to the main
  * topics from anywhere in a topic's chat before the send, keeping the answers.
  *
+ * Files (user, 2026-12-04): a paperclip beside the message box picks up to five (`FILES_MAX`);
+ * they show as removable chips under it, as a line after the message, and as the review's Files
+ * row, whose Edit goes back to the message question.
+ *
  * Non-modal, like any chat: the page stays usable beside it on a computer. Focus moves to what the
  * step asks for, so a keyboard or screen-reader user is always at the question; Escape closes and
  * the launcher gives the focus back to the cat. The conversation is a polite live region.
@@ -23,11 +27,14 @@
 import { Fragment, useEffect, useId, useRef, type Dispatch, type ReactNode } from "react";
 
 import { EMAIL_ASCII_HINT, useEmailInput } from "../lib/emailInput";
-import { BackGlyph, CloseGlyph, MintyAvatar, SendGlyph } from "./glyphs";
+import { formatFileSize } from "../lib/fileSize";
+import { BackGlyph, CloseGlyph, MintyAvatar, PaperclipGlyph, SendGlyph } from "./glyphs";
 import type { ContactLookClasses } from "./looks";
 import {
   CONTACT_FIELDS,
   FIELD_LABELS,
+  FILES_ACCEPT,
+  FILES_MAX,
   MAIN_TOPICS,
   MESSAGE_MAX,
   TOPICS,
@@ -106,6 +113,8 @@ export function ContactChat({
   const titleId = useId();
   const composerId = useId();
   const problemId = useId();
+  const filesProblemId = useId();
+  const picker = useRef<HTMLInputElement>(null);
   const firstMain = useRef<HTMLButtonElement>(null);
   const firstTopic = useRef<HTMLButtonElement>(null);
   const composer = useRef<HTMLInputElement & HTMLTextAreaElement>(null);
@@ -157,6 +166,8 @@ export function ContactChat({
     done || state.editing ? Boolean(state.answers[field]) : at > i,
   );
   const shown = (field: ContactField) => state.answers[field] ?? "";
+  const files = state.answers.files;
+  const editButton = `-my-1 min-h-11 shrink-0 cursor-pointer rounded-xl px-3 text-sm font-semibold ${FOCUS_RING} ${PRESS} ${look.footerAction}`;
 
   let transcript: ReactNode;
   if (step === "main") {
@@ -189,6 +200,9 @@ export function ContactChat({
           <Fragment key={field}>
             <p className={minty}>{question(field, { ...state, editing: false })}</p>
             <p className={me}>{shown(field)}</p>
+            {field === "message" && files.length > 0 ? (
+              <p className={me}>Attached: {files.map((f) => f.name).join(", ")}</p>
+            ) : null}
           </Fragment>
         ))}
         {!done ? <p className={minty}>{question(step as ContactField, state)}</p> : null}
@@ -232,13 +246,33 @@ export function ContactChat({
                       type="button"
                       aria-label={`Edit ${FIELD_LABELS[field].toLowerCase()}`}
                       onClick={() => dispatch({ type: "editField", field })}
-                      className={`-my-1 min-h-11 shrink-0 cursor-pointer rounded-xl px-3 text-sm font-semibold ${FOCUS_RING} ${PRESS} ${look.footerAction}`}
+                      className={editButton}
                     >
                       Edit
                     </button>
                   ) : null}
                 </div>
               ))}
+              <div className="flex items-start gap-2 px-2 py-1.5">
+                <div className="min-w-0 flex-1">
+                  <dt className={`text-xs leading-4 ${look.label}`}>Files</dt>
+                  <dd
+                    className={`mt-0.5 whitespace-pre-wrap break-words text-sm leading-5 ${look.title}`}
+                  >
+                    {files.length ? files.map((f) => f.name).join("\n") : "None"}
+                  </dd>
+                </div>
+                {step === "review" || step === "failed" ? (
+                  <button
+                    type="button"
+                    aria-label="Edit files"
+                    onClick={() => dispatch({ type: "editField", field: "message" })}
+                    className={editButton}
+                  >
+                    Edit
+                  </button>
+                ) : null}
+              </div>
             </dl>
           </>
         ) : null}
@@ -405,6 +439,34 @@ export function ContactChat({
                     className={inputClass}
                   />
                 )}
+                {step === "message" ? (
+                  <>
+                    <input
+                      ref={picker}
+                      type="file"
+                      multiple
+                      accept={FILES_ACCEPT}
+                      tabIndex={-1}
+                      aria-hidden="true"
+                      className="sr-only"
+                      onChange={(e) => {
+                        const picked = Array.from(e.target.files ?? []);
+                        // the same file can be picked again after a remove
+                        e.target.value = "";
+                        dispatch({ type: "addFiles", files: picked });
+                      }}
+                    />
+                    <button
+                      type="button"
+                      aria-label="Attach files"
+                      aria-describedby={state.filesError ? filesProblemId : undefined}
+                      onClick={() => picker.current?.click()}
+                      className={`inline-flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-xl ${FOCUS_RING} ${PRESS} ${look.secondary}`}
+                    >
+                      <PaperclipGlyph />
+                    </button>
+                  </>
+                ) : null}
                 <button
                   type="submit"
                   aria-label={state.editing ? "Save answer" : "Send answer"}
@@ -418,12 +480,49 @@ export function ContactChat({
                   {problem}
                 </p>
                 {step === "message" ? (
-                  <p className={`shrink-0 text-xs leading-4 ${look.counter}`}>
-                    {state.draft.trim().length.toLocaleString("en-US")} /{" "}
-                    {MESSAGE_MAX.toLocaleString("en-US")}
+                  <p className={`flex shrink-0 gap-3 text-xs leading-4 ${look.counter}`}>
+                    {files.length > 0 ? (
+                      <span>{`${files.length} / ${FILES_MAX} files`}</span>
+                    ) : null}
+                    <span>
+                      {state.draft.trim().length.toLocaleString("en-US")} /{" "}
+                      {MESSAGE_MAX.toLocaleString("en-US")}
+                    </span>
                   </p>
                 ) : null}
               </div>
+              {step === "message" ? (
+                <p
+                  id={filesProblemId}
+                  aria-live="polite"
+                  className={`text-xs leading-4 empty:hidden ${look.problem}`}
+                >
+                  {state.filesError}
+                </p>
+              ) : null}
+              {step === "message" && files.length > 0 ? (
+                <ul aria-label="Attached files" className="mt-2 flex flex-wrap gap-1.5">
+                  {files.map((f, i) => (
+                    <li
+                      key={`${i}-${f.name}`}
+                      className={`inline-flex h-11 max-w-full items-center gap-1.5 rounded-xl pl-3 text-sm ${look.review}`}
+                    >
+                      <span className={`min-w-0 truncate ${look.title}`}>{f.name}</span>
+                      <span className={`shrink-0 text-xs ${look.counter}`}>
+                        {formatFileSize(f.size)}
+                      </span>
+                      <button
+                        type="button"
+                        aria-label={`Remove ${f.name}`}
+                        onClick={() => dispatch({ type: "removeFile", index: i })}
+                        className={`inline-flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-xl ${FOCUS_RING} ${look.close}`}
+                      >
+                        <CloseGlyph />
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              ) : null}
             </form>
           ) : null}
 

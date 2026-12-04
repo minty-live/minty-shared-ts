@@ -55,16 +55,35 @@ import { roomHost, usePageNeedsRoom } from "./pageRoom";
 import { readPlace, readPlaceOnServer, setPlace, subscribePlace, type Place } from "./place";
 import { readTucked, readTuckedOnServer, setTucked, subscribeTucked } from "./tucked";
 
-/** What the app's `send` posts: Flask's `POST /api/me/contact` body. */
+/**
+ * What the app's `send` posts to minty-accounts-api's `POST /api/me/contact` - as a form
+ * (`contactFormData`), since it can carry files (user, 2026-12-04).
+ */
 export type ContactMessage = {
   name: string;
   email: string;
   company: string;
   topic: Topic;
   message: string;
+  /** Attached to the message: none, or up to `FILES_MAX` (`./rules`). */
+  files: File[];
   app: string;
   entity?: string;
 };
+
+/**
+ * The body every app's `send` posts: each answer as a field, each file as a `files` part, and the
+ * company only when there is one. Post it as it is - no Content-Type, so the browser writes the
+ * boundary.
+ */
+export function contactFormData(message: ContactMessage): FormData {
+  const form = new FormData();
+  const { files, entity, ...fields } = message;
+  for (const [key, value] of Object.entries(fields)) form.append(key, value);
+  if (entity) form.append("entity", entity);
+  for (const file of files) form.append("files", file, file.name);
+  return form;
+}
 
 /** Flask's answer: where the reply goes (the email given, as accepted). */
 export type ContactReceipt = { reply_to?: string | null };
@@ -249,6 +268,7 @@ export function ContactLauncher({
         company: answers.company,
         topic: answers.topic,
         message: answers.message,
+        files: answers.files,
         app: host.app,
         ...(entity ? { entity } : {}),
       });

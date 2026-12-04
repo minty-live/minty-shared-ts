@@ -10,6 +10,7 @@ export {
   type ContactLauncherProps,
   type ContactMessage,
   type ContactReceipt,
+  contactFormData,
 } from "./ContactLauncher";
 export { useContactActions, type ContactAction } from "./actions";
 export { CONTACT_ASSETS } from "./assets";
@@ -17,10 +18,15 @@ export { CONTACT_LOOK, type ContactLookClasses } from "./looks";
 export {
   CONTACT_FIELDS,
   FIELD_LABELS,
+  FILES_ACCEPT,
+  FILES_MAX,
+  FILES_MAX_BYTES,
+  FILE_EXTENSIONS,
   MAIN_TOPICS,
   MESSAGE_MAX,
   TOPICS,
   fieldProblem,
+  filesProblem,
   messageProblem,
   topicProblem,
   type ContactField,

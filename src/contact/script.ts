@@ -6,6 +6,9 @@
  *   main --(Contact Support: a new chat)--> name -> email -> company -> topic -> message
  *        -> review --(Send)--> sending -> sent | failed -> (Try again) sending
  *
+ * Files (user, 2026-12-04) ride with the message: picked on its question (`addFiles` /
+ * `removeFile`), shown under it and in the review, whose Edit goes back to the message.
+ *
  * The owner's shape (2026-11-05): "Talk to Minty" opens on the main topics, listed under Minty's
  * greeting; picking one opens a new chat in it. Contact Support asks one thing at a time - name,
  * email, company, then what they need help with (the topics, as rows in the chat) and the
@@ -19,6 +22,7 @@
 import {
   CONTACT_FIELDS,
   fieldProblem,
+  filesProblem,
   type ContactField,
   type MainTopic,
   type Topic,
@@ -32,6 +36,8 @@ export type Answers = {
   company: string;
   topic: Topic | null;
   message: string;
+  /** Attached to the message; optional. */
+  files: File[];
 };
 
 export type ChatState = {
@@ -51,6 +57,8 @@ export type ChatState = {
   replyTo: string | null;
   /** The server's sentence when the send was refused or failed. */
   error: string | null;
+  /** Why the last pick of files was refused (that pick is dropped, the files before it kept). */
+  filesError: string | null;
 };
 
 export type ChatEvent =
@@ -60,6 +68,8 @@ export type ChatEvent =
   /** Answer the question being asked: the draft, or `value` (a suggestion chip). */
   | { type: "answer"; value?: string }
   | { type: "pickTopic"; topic: Topic }
+  | { type: "addFiles"; files: File[] }
+  | { type: "removeFile"; index: number }
   | { type: "editField"; field: ContactField }
   | { type: "changeTopic" }
   | { type: "send" }
@@ -67,7 +77,7 @@ export type ChatEvent =
   | { type: "failed"; error: string }
   | { type: "reset" };
 
-const EMPTY: Answers = { name: "", email: "", company: "", topic: null, message: "" };
+const EMPTY: Answers = { name: "", email: "", company: "", topic: null, message: "", files: [] };
 
 export const START: ChatState = {
   step: "main",
@@ -79,6 +89,7 @@ export const START: ChatState = {
   refused: false,
   replyTo: null,
   error: null,
+  filesError: null,
 };
 
 const isField = (step: ChatStep): step is ContactField =>
@@ -87,7 +98,7 @@ const isField = (step: ChatStep): step is ContactField =>
 /** Ask `field`, its earlier answer as the starting text. */
 function ask(state: ChatState, field: ContactField | "review", editing = false): ChatState {
   const draft = field === "review" || field === "topic" ? "" : state.answers[field];
-  return { ...state, step: field, draft, editing, left: false, refused: false };
+  return { ...state, step: field, draft, editing, left: false, refused: false, filesError: null };
 }
 
 /** After `field`: the next question, or the review once everything is in (or when editing). */
@@ -116,6 +127,25 @@ export function chatReducer(state: ChatState, event: ChatEvent): ChatState {
     case "pickTopic":
       return state.step === "topic"
         ? next({ ...state, answers: { ...state.answers, topic: event.topic } }, "topic")
+        : state;
+    case "addFiles": {
+      if (state.step !== "message" || event.files.length === 0) return state;
+      const files = [...state.answers.files, ...event.files];
+      const problem = filesProblem(files);
+      return problem
+        ? { ...state, filesError: problem }
+        : { ...state, answers: { ...state.answers, files }, filesError: null };
+    }
+    case "removeFile":
+      return state.step === "message"
+        ? {
+            ...state,
+            answers: {
+              ...state.answers,
+              files: state.answers.files.filter((_, i) => i !== event.index),
+            },
+            filesError: null,
+          }
         : state;
     case "editField":
       return state.step === "review" || state.step === "failed"
