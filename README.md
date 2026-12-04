@@ -189,7 +189,7 @@ missing file is a broken image rather than an error.
 
 ### The Part 14 primitives (`@minty/shared/ui`)
 
-Button, Field, ErrorSummary, InlineAlert / PageBanner, Modal / Drawer, StatusPill, EmptyState,
+Button, Field, InlineAlert / PageBanner, Modal / Drawer, StatusPill, EmptyState,
 FilterChip, SegmentedControl, PageHeader, Skeleton and Icon - built in minty-payment-request-web's
 Part 13-15 migration (2026-10-13) and lifted here in v0.3. They draw only with the semantic token
 utilities of `tokens.css`, so a consumer needs that sheet and the `@source` line. Two changes
@@ -221,8 +221,9 @@ of the address as soon as it reads it, so a reload, Back or a restored tab goes 
 tab (the user, 2026-12-01). `redeemHandoffCode` rejects with `HandoffCodeRefused` (`status`: 400,
 403, or 0 with no answer).
 
-v0.13: `ErrorSummary` takes `look="classic"` for every app's `main`/`development` (v0.23: the same
-danger colours as `v2`, with the classic radius); `v2` stays the default.
+v0.50: `ErrorSummary` is gone (owner, 2026-12-04). A refused submit says each problem under its
+field and focuses the first one; no app draws a summary box at the top any more (onboarding,
+Payment Request and minty-web's AI allowances dialog dropped theirs first).
 
 ### The document reader (`@minty/shared/reader`, v0.13)
 

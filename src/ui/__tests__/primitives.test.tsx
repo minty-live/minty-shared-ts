@@ -7,7 +7,6 @@ import { useRef, useState } from "react";
 import { describe, expect, it, vi } from "vitest";
 
 import { Button } from "../Button";
-import { ErrorSummary } from "../ErrorSummary";
 import { Field, inputClass } from "../Field";
 import { FilterChip } from "../FilterChip";
 import { InlineAlert } from "../InlineAlert";
@@ -85,49 +84,6 @@ describe("Field", () => {
   it("draws the error ring only when invalid", () => {
     expect(inputClass(false)).toContain("border-border-input");
     expect(inputClass(true)).toContain("border-action-danger");
-  });
-});
-
-describe("ErrorSummary", () => {
-  it("stays out of the way for a single problem", () => {
-    render(<ErrorSummary items={[{ fieldId: "a", message: "One." }]} attempt={1} />);
-    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
-  });
-
-  it("with two or more, takes focus and links to each field", async () => {
-    render(
-      <>
-        <input id="amount" aria-label="Amount" />
-        <ErrorSummary
-          items={[
-            {
-              fieldId: "amount",
-              message: "The amount is still empty. Add the amount to continue.",
-            },
-            { fieldId: "supplier", message: "Choose a supplier to continue." },
-          ]}
-          attempt={1}
-        />
-      </>,
-    );
-    const box = screen.getByRole("alert");
-    expect(box).toHaveFocus();
-    await userEvent.click(screen.getByRole("link", { name: /amount is still empty/ }));
-    expect(screen.getByLabelText("Amount")).toHaveFocus();
-  });
-
-  it("draws in tokens by default and in the classic forms' reds for look='classic'", () => {
-    const items = [
-      { fieldId: "a", message: "The amount is still empty. Add the amount to continue." },
-      { fieldId: "b", message: "The supplier is still empty. Choose a supplier to continue." },
-    ];
-    const { unmount } = render(<ErrorSummary items={items} attempt={1} />);
-    expect(screen.getByRole("alert")).toHaveClass("bg-status-danger-bg", "text-status-danger-ink");
-    unmount();
-    render(<ErrorSummary items={items} attempt={1} look="classic" />);
-    const classic = screen.getByRole("alert");
-    expect(classic).toHaveClass("bg-status-danger-bg", "text-status-danger-ink", "rounded-[12px]");
-    expect(classic).toHaveFocus();
   });
 });
 

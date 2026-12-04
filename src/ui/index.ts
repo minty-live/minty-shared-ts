@@ -10,7 +10,6 @@
 
 export { Button, buttonClass, type ButtonKind } from "./Button";
 export { EmptyState } from "./EmptyState";
-export { ErrorSummary } from "./ErrorSummary";
 export { Field, inputClass } from "./Field";
 export { FilterChip } from "./FilterChip";
 export { HEADER_BACK_CLASS, HeaderBack, HeaderCompany } from "./HeaderParts";
