@@ -190,7 +190,10 @@ That test is the only thing standing between a lost line and a broken page.
 The menu renders fifteen files under `/menu/`. Next cannot serve a static file out of
 `node_modules`, so **they live in each app's `public/`**. `SIDEBAR_ASSETS` (exported from
 `@minty/shared/sidebar`) is the list; each consumer asserts its `public/` against it, because a
-missing file is a broken image rather than an error.
+missing file is a broken image rather than an error. Since v0.52 (dark mode, 2026-12-04) the three
+`subscriptions-dot-*.svg` are outlines only (`fill="none"`): the menu draws each dot's fill in
+`bg-surface-card`, so an app on v0.52 needs the outline-only files and an app with the old
+white-filled files needs v0.51 - change the two together.
 
 ### The Part 14 primitives (`@minty/shared/ui`)
 

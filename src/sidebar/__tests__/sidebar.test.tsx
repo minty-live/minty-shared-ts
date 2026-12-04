@@ -300,6 +300,25 @@ describe("with no profile slot", () => {
   });
 });
 
+describe("Manage subscriptions' icon in Dark (2026-12-04)", () => {
+  beforeEach(() => {
+    host = installFakeHost();
+    _setViewerLoaderForTests(null);
+    at("/entities");
+  });
+
+  it("fills its three dots with the sheet's own colour, not white, so they are not blobs on a dark sheet", async () => {
+    render(app(ADMIN));
+    await open();
+    const link = screen.getByRole("link", { name: /Manage subscriptions/ });
+    const dots = [...link.querySelectorAll("img")].filter((img) =>
+      img.getAttribute("src")?.includes("subscriptions-dot-"),
+    );
+    expect(dots).toHaveLength(3);
+    for (const dot of dots) expect(dot).toHaveClass("rounded-full", "bg-surface-card");
+  });
+});
+
 describe("the Auto / Light / Dark button, top right of the sidebar (2026-12-04)", () => {
   let deviceDark = false;
   beforeEach(() => {

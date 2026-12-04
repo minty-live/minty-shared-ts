@@ -90,6 +90,8 @@ function Separator({ look: L }: { look: SidebarLookClasses }) {
 /** Figma "Manage subscriptions": four outlined rings, placed as the design places them. */
 function SubscriptionsIcon() {
   return (
+    // The dots hide the ring where they sit: their SVGs are outlines only, and each draws its
+    // fill in the sheet's own colour (white in Light, dark in Dark - not a white blob, 2026-12-04).
     <span className="relative block h-[31px] w-[28px] shrink-0" aria-hidden>
       <Image
         className="absolute left-[3px] top-[4px]"
@@ -100,7 +102,7 @@ function SubscriptionsIcon() {
         unoptimized
       />
       <Image
-        className="absolute left-0 top-0"
+        className="absolute left-0 top-0 rounded-full bg-surface-card"
         src="/menu/subscriptions-dot-large.svg"
         alt=""
         width={16}
@@ -108,7 +110,7 @@ function SubscriptionsIcon() {
         unoptimized
       />
       <Image
-        className="absolute left-[20px] top-[6px]"
+        className="absolute left-[20px] top-[6px] rounded-full bg-surface-card"
         src="/menu/subscriptions-dot-small.svg"
         alt=""
         width={8}
@@ -116,7 +118,7 @@ function SubscriptionsIcon() {
         unoptimized
       />
       <Image
-        className="absolute left-[6px] top-[21px]"
+        className="absolute left-[6px] top-[21px] rounded-full bg-surface-card"
         src="/menu/subscriptions-dot-medium.svg"
         alt=""
         width={10}
