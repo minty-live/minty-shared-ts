@@ -299,3 +299,56 @@ describe("with no profile slot", () => {
     expect(screen.queryByRole("link", { name: /My Profile/ })).toBeNull();
   });
 });
+
+describe("the Auto / Light / Dark button, top right of the sidebar (2026-12-04)", () => {
+  let deviceDark = false;
+  beforeEach(() => {
+    host = installFakeHost();
+    _setViewerLoaderForTests(null);
+    at("/entities");
+    document.cookie = "minty_theme=; path=/; max-age=0";
+    deviceDark = false;
+    vi.stubGlobal("matchMedia", () => ({
+      get matches() {
+        return deviceDark;
+      },
+      addEventListener: () => {},
+      removeEventListener: () => {},
+    }));
+  });
+
+  const button = (now: string, next: string) =>
+    screen.findByRole("button", { name: `Theme: ${now}. Switch to ${next}` });
+
+  it("starts on Auto - the device decides - until it is pressed", async () => {
+    render(app());
+    await open();
+    expect(await button("Auto", "Light")).toBeInTheDocument();
+    // a corner shortcut: opening the menu still puts the keyboard on its first item
+    expect(await button("Auto", "Light")).not.toHaveFocus();
+  });
+
+  it("cycles Auto, Light, Dark, Auto: each saved for every app, drawn at once, menu kept open", async () => {
+    deviceDark = true;
+    document.documentElement.setAttribute("data-theme", "dark");
+    render(app());
+    await open();
+    await userEvent.click(await button("Auto", "Light"));
+    expect(document.documentElement).toHaveAttribute("data-theme", "light");
+    expect(document.cookie).toContain("minty_theme=light");
+    expect(menu()).toBeInTheDocument();
+    await userEvent.click(await button("Light", "Dark"));
+    expect(document.documentElement).toHaveAttribute("data-theme", "dark");
+    expect(document.cookie).toContain("minty_theme=dark");
+    await userEvent.click(await button("Dark", "Auto"));
+    expect(document.cookie).toContain("minty_theme=system");
+    expect(document.documentElement).toHaveAttribute("data-theme", "dark"); // the device is dark
+    expect(await button("Auto", "Light")).toBeInTheDocument();
+  });
+
+  it.each(["classic", "v2"] as const)("%s draws the toggle in colors.css's roles, a 44px target", (look) => {
+    const slot = SIDEBAR_LOOK[look].themeToggle;
+    expect(slot).toMatch(/(?:^|\s)(?:size-11|h-\[44px\] w-\[44px\])(?=\s|$)/);
+    expect(slot).not.toMatch(/#[0-9a-f]{3,8}\b|\b(?:bg|text|border)-(?:white|black|gray|slate)\b/i);
+  });
+});

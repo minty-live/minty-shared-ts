@@ -93,7 +93,10 @@ export function useLook(): Look {
 // shared-code refactor (2026-10-21), still exported from here.
 export { useMounted };
 
-const FOCUSABLE = "a[href], button:not([disabled]), input:not([disabled])";
+/** Where the keyboard lands on opening: the first link or control - not a corner shortcut (the
+ * theme button carries `data-skip-first-focus`), so the menu still starts on its first item. */
+const FOCUSABLE =
+  "a[href]:not([data-skip-first-focus]), button:not([disabled]):not([data-skip-first-focus]), input:not([disabled]):not([data-skip-first-focus])";
 
 /**
  * The drawer itself: the washed-out page behind (a click on it closes), the panel sliding in

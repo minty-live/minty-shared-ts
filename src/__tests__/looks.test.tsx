@@ -132,4 +132,13 @@ describe("the two looks", () => {
       }
     }
   });
+
+  it.each(["classic", "v2"] as const)(
+    "%s draws both module discs with their wash roles, so they deepen in Dark (2026-12-04)",
+    (look) => {
+      // Payment Request's disc was white inside its SVG and stayed light on a dark sidebar
+      expect(SIDEBAR_LOOK[look].pettyIconBox).toBe("bg-module-pettycash-wash");
+      expect(SIDEBAR_LOOK[look].paymentIconBox).toBe("bg-module-payment-wash");
+    },
+  );
 });

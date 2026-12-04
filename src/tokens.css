@@ -12,9 +12,10 @@
  *
  * Screens use semantic utilities only - never a hex, never a primitive (Part 13 V-01).
  *
- * THEMES. Light is the theme at launch (D-24). Dark values are defined in `colors.css` under
- * `[data-theme="dark"]` and nothing sets that attribute yet: dark screens come after launch, and
- * deliberately NOT on `prefers-color-scheme`, so no one gets a half-dark app by accident.
+ * THEMES (owner, 2026-12-04; replaces D-24). Dark follows the device setting from launch: the Dark
+ * values in `colors.css` apply under `prefers-color-scheme: dark`, unless <html> carries
+ * `data-theme="light"` (the later Light/Dark/System choice). Screens bind to roles only, so a
+ * screen is dark wherever its roles are - a raw `white` or hex is what leaves it half-dark.
  *
  * Tailwind reads @theme; a `--radius-*`/`--text-*` declared here REPLACES Tailwind's own step of
  * that name (rounded-lg is 12px here, not 8px) - that is intended: the Part 13 scale is the scale.

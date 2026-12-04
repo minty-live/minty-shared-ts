@@ -44,7 +44,7 @@ export function SessionExpiredDialog({ open, onOk }: { open: boolean; onOk: () =
       <div
         aria-hidden="true"
         onMouseDown={onOk}
-        className="absolute inset-0 bg-white/60 backdrop-blur-[3px]"
+        className="absolute inset-0 bg-overlay-frost backdrop-blur-[3px]"
       />
       <div
         ref={panel}
@@ -53,7 +53,7 @@ export function SessionExpiredDialog({ open, onOk }: { open: boolean; onOk: () =
         aria-labelledby={titleId}
         aria-describedby={textId}
         tabIndex={-1}
-        className="relative max-h-full w-full min-w-0 max-w-[435px] overflow-y-auto rounded-[24px] border border-white/40 bg-white p-6 shadow-[0px_4px_8px_0px_rgba(15,23,42,0.08),0px_12px_32px_0px_rgba(0,0,0,0.1)] outline-none sm:p-12"
+        className="relative max-h-full w-full min-w-0 max-w-[435px] overflow-y-auto rounded-[24px] border border-surface-raised/40 bg-surface-raised p-6 shadow-[0px_4px_8px_0px_rgba(15,23,42,0.08),0px_12px_32px_0px_rgba(0,0,0,0.1)] outline-none sm:p-12"
       >
         <div className="flex items-start justify-between gap-4">
           <h2
@@ -77,7 +77,7 @@ export function SessionExpiredDialog({ open, onOk }: { open: boolean; onOk: () =
           <button
             type="button"
             onClick={onOk}
-            className="h-14 w-full rounded-[14px] border border-transparent bg-action-primary text-lg font-bold leading-tight text-white hover:bg-action-primary-hover active:bg-action-primary-pressed focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-action-primary sm:h-[66px] sm:w-[169px]"
+            className="h-14 w-full rounded-[14px] border border-transparent bg-action-primary text-lg font-bold leading-tight text-action-on-primary hover:bg-action-primary-hover active:bg-action-primary-pressed focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-action-primary sm:h-[66px] sm:w-[169px]"
           >
             OK
           </button>

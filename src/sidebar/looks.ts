@@ -46,7 +46,10 @@ export const SIDEBAR_LOOK = {
     avatar:
       "flex h-[57px] w-[56px] shrink-0 items-center justify-center rounded-full bg-accent-avatar-bg text-display-l font-medium text-accent-avatar-ink",
     name: "max-w-[130px] break-words text-title-l text-text-primary",
-    nav: "flex min-h-full flex-col px-12 pt-[max(48px,env(safe-area-inset-top,0px))] pb-[max(40px,env(safe-area-inset-bottom,0px))]",
+    nav: "relative flex min-h-full flex-col px-12 pt-[max(48px,env(safe-area-inset-top,0px))] pb-[max(40px,env(safe-area-inset-bottom,0px))]",
+    /** The Light / Dark toggle (2026-12-04): a 44px icon button in the sheet's top right. */
+    themeToggle:
+      "absolute right-3 top-[max(12px,env(safe-area-inset-top,0px))] inline-flex size-11 cursor-pointer items-center justify-center rounded-lg text-text-muted transition-colors duration-100 hover:bg-state-hover hover:text-text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-border-focus",
     logo: "ml-22 h-auto w-[99px] shrink-0",
     firstSeparator: "mt-8",
     topLinks: "mt-4 flex flex-col gap-1",
@@ -56,6 +59,8 @@ export const SIDEBAR_LOOK = {
     pettyGroup: "mt-6 flex flex-col",
     pettyTone: "text-module-pettycash-ink",
     pettyIconBox: "bg-module-pettycash-wash",
+    /** Payment Request's disc: the page draws it (not its SVG), so it deepens in Dark like Petty Cash's. */
+    paymentIconBox: "bg-module-payment-wash",
     dashboard: "mt-4 gap-6 pl-5",
     reports: "gap-6 pl-5",
     moduleSeparator: "mt-6",
@@ -95,7 +100,10 @@ export const SIDEBAR_LOOK = {
     avatar:
       "flex h-[57px] w-[56px] shrink-0 items-center justify-center rounded-[91px] bg-accent-avatar-bg text-[30px] font-medium text-accent-avatar-ink",
     name: "max-w-[130px] break-words text-[18px] leading-[22px] text-text-primary",
-    nav: "flex min-h-full flex-col pl-[49px] pr-[53px] pt-[max(49px,env(safe-area-inset-top,0px))] pb-[max(42px,env(safe-area-inset-bottom,0px))]",
+    nav: "relative flex min-h-full flex-col pl-[49px] pr-[53px] pt-[max(49px,env(safe-area-inset-top,0px))] pb-[max(42px,env(safe-area-inset-bottom,0px))]",
+    /** The Light / Dark toggle (2026-12-04): a 44px icon button in the sheet's top right. */
+    themeToggle:
+      "absolute right-[12px] top-[max(12px,env(safe-area-inset-top,0px))] inline-flex h-[44px] w-[44px] cursor-pointer items-center justify-center rounded-[12px] text-text-muted transition-colors hover:bg-state-hover hover:text-text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-border-focus",
     logo: "ml-[89px] h-auto w-[99px] shrink-0",
     firstSeparator: "mt-[32px]",
     topLinks: "mt-[15px] flex flex-col gap-[3px]",
@@ -105,6 +113,8 @@ export const SIDEBAR_LOOK = {
     pettyGroup: "mt-[25px] flex flex-col",
     pettyTone: "text-module-pettycash-ink",
     pettyIconBox: "bg-module-pettycash-wash",
+    /** Payment Request's disc: the page draws it (not its SVG), so it deepens in Dark like Petty Cash's. */
+    paymentIconBox: "bg-module-payment-wash",
     dashboard: "mt-[14px] min-h-[44px] gap-[24px] pl-[19px]",
     reports: "min-h-[44px] gap-[24px] pl-[19px]",
     moduleSeparator: "mt-[26px]",

@@ -11,11 +11,18 @@
  * The owner tunes them page by page. Screens use the role utilities (bg-action-primary,
  * text-text-secondary ...), never a hex.
  *
- * THEMES. Light is the theme at launch. Dark values are defined below under
- * `[data-theme="dark"]` and nothing sets that attribute yet.
+ * THEMES (owner, 2026-12-04; replaces D-24 "Light at launch"). The Dark values below apply when
+ * <html> carries `data-theme="dark"`. `@minty/shared/theme` sets it: before the first paint (its
+ * inline `ThemeScript`) from the device's setting, or the person's Auto / Light / Dark choice
+ * (the sidebar's button, top right). Light stays main's palette; Dark is Part
+ * 13's approved Dark (P-02), tuned page by page like Light. A role with no Dark value is the same in both themes on purpose (the list is in
+ * __tests__/colors.test.ts).
  */
 
 :root {
+  /* Native controls (date pickers, scrollbars, selects) follow the theme drawn. */
+  color-scheme: light;
+
   /* Brand teal, hue 183. 400 is Minty Primary - identity, and the Module & Subscription fills. */
   --minty-brand-50: #effafa;
   --minty-brand-100: #d6f3f5;
@@ -126,6 +133,45 @@
   --minty-pc-purple: #9333ea;
   --minty-pc-orange-bg: #ffedd5;
   --minty-pc-orange: #ea580c;
+  /* ... and their Dark steps (2026-12-04): the tinted Quick Action tiles and the light bars and
+     cells, deepened so they sit on a dark card. */
+  --minty-pc-purple-bg-dark: #2b1f3d;
+  --minty-pc-purple-dark: #c4a1f5;
+  --minty-pc-orange-bg-dark: #3d2612;
+  --minty-pc-orange-dark: #f59e6b;
+  /* Category tints (2026-12-04, moved from minty-onboarding-web's accounting setup): the soft
+     backgrounds behind its business-type, account and role illustrations. Decoration only - never
+     status, amounts or buttons. Light are the values the screens drew; Dark deepens each. */
+  --minty-tint-orange-wash: #fbf1e8;
+  --minty-tint-orange-line: #f1dfcf;
+  --minty-tint-orange-bg: #feeedc;
+  --minty-tint-orange-ink: #e8833a;
+  --minty-tint-purple-wash: #f0edf8;
+  --minty-tint-purple-line: #ddd7ef;
+  --minty-tint-purple-bg: #eee9fc;
+  --minty-tint-purple-ink: #7b61c9;
+  --minty-tint-blue-wash: #eaf1f8;
+  --minty-tint-blue-line: #d3e2f0;
+  --minty-tint-blue-bg: #e4eefd;
+  --minty-tint-blue-ink: #3b7dd8;
+  --minty-tint-red-bg: #fde8e8;
+  --minty-tint-yellow-bg: #fef3c7;
+  --minty-tint-sand-bg: #fbf0dc;
+  --minty-tint-indigo-bg: #e7e9fb;
+  --minty-tint-pink-bg: #fce7ef;
+  --minty-tint-orange-wash-dark: #2e2117;
+  --minty-tint-orange-line-dark: #4a3322;
+  --minty-tint-orange-bg-dark: #3a2615;
+  --minty-tint-orange-ink-dark: #f5a66b;
+  --minty-tint-purple-wash-dark: #241f33;
+  --minty-tint-purple-line-dark: #3a3152;
+  --minty-tint-purple-bg-dark: #2b2342;
+  --minty-tint-purple-ink-dark: #b9a6ef;
+  --minty-tint-blue-wash-dark: #16222f;
+  --minty-tint-blue-line-dark: #24384d;
+  --minty-tint-sand-bg-dark: #362b16;
+  --minty-tint-indigo-bg-dark: #22253f;
+  --minty-tint-pink-bg-dark: #3d1a29;
 }
 
 @theme {
@@ -138,6 +184,8 @@
   --color-surface-sunk: var(--minty-main-sunk);
   --color-surface-raised: var(--minty-neutral-0);
   --color-surface-document: var(--minty-main-line);
+  /* Paper: a PDF or invoice page, white in both themes (Part 15: documents stay readable). */
+  --color-surface-paper: var(--minty-neutral-0);
 
   --color-border-subtle: var(--minty-main-line);
   --color-border-default: var(--minty-main-edge);
@@ -159,6 +207,9 @@
   --color-action-secondary-border: var(--minty-main-outline);
   --color-action-secondary-text: var(--minty-main-link);
   --color-action-primary-glow: var(--minty-main-glow);
+  /* Deep teal ink ON the Minty Action fill (onboarding's active step) - the fill is the same in
+     both themes, so its ink is too. */
+  --color-action-primary-ink: var(--minty-brand-950);
   /* A checked tick box or picked radio: Minty Action #3cbcc3 with a white mark (owner). */
   --color-action-tick: var(--minty-mint-action-500);
   --color-action-danger: var(--minty-main-danger);
@@ -226,15 +277,47 @@
   --color-quick-orange-bg: var(--minty-pc-orange-bg);
   --color-quick-orange: var(--minty-pc-orange);
 
+  /* Category tints (minty-onboarding-web's accounting setup): decoration only. Teal is the
+     brand's own soft step (onboarding's done steps, its dashed "add" tiles). */
+  --color-tint-teal-bg: var(--minty-brand-100);
+  --color-tint-teal-line: var(--minty-brand-200);
+  --color-tint-orange-wash: var(--minty-tint-orange-wash);
+  --color-tint-orange-line: var(--minty-tint-orange-line);
+  --color-tint-orange-bg: var(--minty-tint-orange-bg);
+  --color-tint-orange-ink: var(--minty-tint-orange-ink);
+  --color-tint-purple-wash: var(--minty-tint-purple-wash);
+  --color-tint-purple-line: var(--minty-tint-purple-line);
+  --color-tint-purple-bg: var(--minty-tint-purple-bg);
+  --color-tint-purple-ink: var(--minty-tint-purple-ink);
+  --color-tint-blue-wash: var(--minty-tint-blue-wash);
+  --color-tint-blue-line: var(--minty-tint-blue-line);
+  --color-tint-blue-bg: var(--minty-tint-blue-bg);
+  --color-tint-blue-ink: var(--minty-tint-blue-ink);
+  --color-tint-red-bg: var(--minty-tint-red-bg);
+  --color-tint-yellow-bg: var(--minty-tint-yellow-bg);
+  --color-tint-sand-bg: var(--minty-tint-sand-bg);
+  --color-tint-indigo-bg: var(--minty-tint-indigo-bg);
+  --color-tint-pink-bg: var(--minty-tint-pink-bg);
+
+  /* An always-visible scrollbar (Payment Request's tables): track, thumb, thumb on hover. */
+  --color-scrollbar-track: var(--minty-neutral-50);
+  --color-scrollbar-thumb: var(--minty-neutral-300);
+  --color-scrollbar-thumb-hover: var(--minty-neutral-400);
+
   /* overlay/scrim: #111313 at 48% Light, #000 at 64% Dark (S4-04). */
   --color-overlay-scrim: rgb(17 19 19 / 0.48);
+  /* minty-web's frosted backdrop behind its dialogs (a 3px blur over this wash). */
+  --color-overlay-frost: rgb(255 255 255 / 0.6);
 }
-/* Dark - defined, not switched on (D-24: screens get Dark after launch). */
+/* Dark (owner, 2026-12-04): wherever <html> says so - see THEMES above. */
 :root[data-theme="dark"] {
+  color-scheme: dark;
+
   --color-surface-page: var(--minty-neutral-975);
   --color-surface-card: var(--minty-neutral-950);
   --color-surface-sunk: var(--minty-neutral-925);
   --color-surface-raised: var(--minty-neutral-900);
+  --color-surface-canvas: var(--minty-neutral-975);
   --color-surface-document: var(--minty-neutral-975);
 
   --color-border-subtle: var(--minty-neutral-900);
@@ -258,6 +341,7 @@
   --color-action-disabled: var(--minty-neutral-900);
 
   --color-state-selected: var(--minty-brand-900);
+  --color-state-selected-ink: var(--minty-brand-300);
   --color-state-hover: var(--minty-neutral-925);
 
   --color-status-success-bg: var(--minty-green-900);
@@ -270,14 +354,51 @@
   --color-status-info-ink: var(--minty-blue-300);
   --color-status-neutral-bg: var(--minty-neutral-900);
   --color-status-neutral-ink: var(--minty-neutral-300);
+  --color-status-progress-bg: var(--minty-brand-900);
+  --color-status-progress-ink: var(--minty-brand-300);
 
   --color-module-payment-wash: var(--minty-blue-900);
   --color-module-payment-ink: var(--minty-blue-300);
   --color-module-pettycash-wash: var(--minty-yellow-900);
-  --color-module-pettycash-ink: var(--minty-yellow-300);
+  --color-module-pettycash-ink: var(--minty-amber-300);
 
-  --color-accent-avatar-bg: var(--minty-yellow-900);
-  --color-accent-avatar-ink: var(--minty-yellow-300);
+  /* main's teal avatar, deepened (Light is teal, so Dark stays teal - not Part 13's yellow) */
+  --color-accent-avatar-bg: var(--minty-brand-900);
+  --color-accent-avatar-ink: var(--minty-brand-300);
+
+  /* Petty Cash data: only the light fills change; the marks read on a dark card as they are. */
+  --color-calendar-submitted: var(--minty-neutral-900);
+  --color-chart-bar: var(--minty-brand-900);
+  --color-chart-label: var(--minty-neutral-400);
+  --color-quick-purple-bg: var(--minty-pc-purple-bg-dark);
+  --color-quick-purple: var(--minty-pc-purple-dark);
+  --color-quick-orange-bg: var(--minty-pc-orange-bg-dark);
+  --color-quick-orange: var(--minty-pc-orange-dark);
+
+  --color-tint-teal-bg: var(--minty-brand-900);
+  --color-tint-teal-line: var(--minty-brand-800);
+  --color-tint-orange-wash: var(--minty-tint-orange-wash-dark);
+  --color-tint-orange-line: var(--minty-tint-orange-line-dark);
+  --color-tint-orange-bg: var(--minty-tint-orange-bg-dark);
+  --color-tint-orange-ink: var(--minty-tint-orange-ink-dark);
+  --color-tint-purple-wash: var(--minty-tint-purple-wash-dark);
+  --color-tint-purple-line: var(--minty-tint-purple-line-dark);
+  --color-tint-purple-bg: var(--minty-tint-purple-bg-dark);
+  --color-tint-purple-ink: var(--minty-tint-purple-ink-dark);
+  --color-tint-blue-wash: var(--minty-tint-blue-wash-dark);
+  --color-tint-blue-line: var(--minty-tint-blue-line-dark);
+  --color-tint-blue-bg: var(--minty-blue-900);
+  --color-tint-blue-ink: var(--minty-blue-300);
+  --color-tint-red-bg: var(--minty-red-900);
+  --color-tint-yellow-bg: var(--minty-yellow-900);
+  --color-tint-sand-bg: var(--minty-tint-sand-bg-dark);
+  --color-tint-indigo-bg: var(--minty-tint-indigo-bg-dark);
+  --color-tint-pink-bg: var(--minty-tint-pink-bg-dark);
+
+  --color-scrollbar-track: var(--minty-neutral-925);
+  --color-scrollbar-thumb: var(--minty-neutral-700);
+  --color-scrollbar-thumb-hover: var(--minty-neutral-600);
 
   --color-overlay-scrim: rgb(0 0 0 / 0.64);
+  --color-overlay-frost: rgb(17 19 19 / 0.6);
 }
