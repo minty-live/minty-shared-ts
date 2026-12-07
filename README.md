@@ -117,9 +117,11 @@ primitives in `:root`, and the semantic roles (`--color-action-primary`, `--colo
 (`text-body-m`, `text-label` ...) and two shadows in `@theme`, so they generate utilities. Screens
 bind to the semantic roles only, never a hex. **The sidebar's classes use them**, so a consumer
 that renders it must import this file - without it the menu draws in Tailwind's defaults. Dark
-follows the device from launch (owner, 2026-12-04; replaces D-24): the Dark values apply under
-`prefers-color-scheme: dark`, and `data-theme="light"` on `<html>` (the later Light/Dark/System
-choice) keeps a dark device Light. Note it redefines Tailwind's `--radius-sm/md/lg/xl`: that is the Part 13 scale.
+ships from launch (owner, 2026-12-04): the Dark values apply on `<html data-theme="dark">`, which
+`./theme`'s `ThemeScript` sets before the first paint from the device or the sidebar's
+Auto / Light / Dark button. Since v0.53 Dark is minty-www's navy (the `--minty-navy-*`
+primitives; the user, 2026-12-04), every text pair AA on its ground. Note it redefines Tailwind's
+`--radius-sm/md/lg/xl`: that is the Part 13 scale.
 
 ### `colors.css` - the colours alone (v0.23)
 

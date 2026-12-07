@@ -24,9 +24,9 @@ const lightRoles = new Map(
 const darkRoles = declarations(dark);
 
 /**
- * Roles that are deliberately the same in both themes: Part 13 D-02 (the Primary fill, its white
- * label, the brand and the module identities), the always-white paper, and Petty Cash's data
- * marks, which read on a dark card as they are.
+ * Roles that are deliberately the same in both themes: the Primary fill and its white label, the
+ * brand and the module identities, the always-white paper, and Petty Cash's data marks, which read
+ * on a dark card as they are.
  */
 const SAME_IN_BOTH = new Set([
   "--color-brand-primary",
@@ -131,14 +131,19 @@ describe("colors.css - Dark (owner, 2026-12-04; the device or the sidebar's them
     expect([...darkRoles.keys()].filter((role) => !lightRoles.has(role))).toEqual([]);
   });
 
-  // Part 13 §13.4 "Contrast (WCAG 2.1 AA)": the representative pairs, Dark column.
+  // WCAG 2.1 AA in Dark: every text role on the grounds it is drawn on.
   const AA_TEXT: Array<[string, string]> = [
     ["--color-text-primary", "--color-surface-card"],
     ["--color-text-primary", "--color-surface-page"],
     ["--color-text-primary", "--color-surface-raised"],
     ["--color-text-primary", "--color-surface-sunk"],
+    ["--color-text-primary", "--color-state-hover"],
     ["--color-text-secondary", "--color-surface-card"],
+    ["--color-text-secondary", "--color-surface-raised"],
     ["--color-text-muted", "--color-surface-card"],
+    ["--color-text-muted", "--color-surface-raised"],
+    ["--color-text-link", "--color-surface-raised"],
+    ["--color-chart-label", "--color-surface-card"],
     ["--color-text-link", "--color-surface-card"],
     ["--color-action-secondary-text", "--color-surface-card"],
     ["--color-action-on-danger", "--color-action-danger"],
@@ -169,6 +174,10 @@ describe("colors.css - Dark (owner, 2026-12-04; the device or the sidebar's them
     ["--color-border-input", "--color-surface-card"],
     ["--color-border-focus", "--color-surface-card"],
     ["--color-border-selected", "--color-surface-card"],
+    ["--color-action-secondary-border", "--color-surface-card"],
+    // Petty Cash's Sales History bars: 1.70:1 in the grey Dark (2026-12-04), fixed by the navy
+    ["--color-chart-bar", "--color-surface-card"],
+    ["--color-scrollbar-thumb-hover", "--color-scrollbar-track"],
   ];
   it.each(AA_UI)("draws %s on %s at 3:1 in Dark", (line, ground) => {
     expect(contrast(resolve(line, "dark"), resolve(ground, "dark"))).toBeGreaterThanOrEqual(3);
@@ -185,8 +194,8 @@ describe("colors.css - Dark (owner, 2026-12-04; the device or the sidebar's them
     expect(resolve("--color-surface-paper", "dark")).toBe("#ffffff");
   });
 
-  it("frosts a dialog's backdrop dark in Dark, light in Light", () => {
+  it("frosts a dialog's backdrop in the page's navy in Dark, white in Light", () => {
     expect(lightRoles.get("--color-overlay-frost")).toMatch(/^rgb\(255 255 255 \/ 0\.6\)$/);
-    expect(darkRoles.get("--color-overlay-frost")).toMatch(/^rgb\(17 19 19 \/ 0\.6\)$/);
+    expect(darkRoles.get("--color-overlay-frost")).toMatch(/^rgb\(10 26 33 \/ 0\.6\)$/);
   });
 });

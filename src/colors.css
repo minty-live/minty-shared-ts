@@ -14,9 +14,9 @@
  * THEMES (owner, 2026-12-04; replaces D-24 "Light at launch"). The Dark values below apply when
  * <html> carries `data-theme="dark"`. `@minty/shared/theme` sets it: before the first paint (its
  * inline `ThemeScript`) from the device's setting, or the person's Auto / Light / Dark choice
- * (the sidebar's button, top right). Light stays main's palette; Dark is Part
- * 13's approved Dark (P-02), tuned page by page like Light. A role with no Dark value is the same in both themes on purpose (the list is in
- * __tests__/colors.test.ts).
+ * (the sidebar's button, top right). Light stays main's palette; Dark is minty-www's navy (the
+ * user, 2026-12-04: the `--minty-navy-*` primitives), tuned page by page like Light. A role with no
+ * Dark value is the same in both themes on purpose (the list is in __tests__/colors.test.ts).
  */
 
 :root {
@@ -172,6 +172,33 @@
   --minty-tint-sand-bg-dark: #362b16;
   --minty-tint-indigo-bg-dark: #22253f;
   --minty-tint-pink-bg-dark: #3d1a29;
+  /* Dark is minty-www's navy (the user, 2026-12-04 - not Part 13, which is archived): its own
+     dark sections are ink #0F2D3A / #113B4A with white text and #1A3E4D hovers. Stepped so a
+     card lifts off the page; every text pair is AA on its ground (__tests__/colors.test.ts). */
+  --minty-navy-page: #0a1a21;
+  --minty-navy-sunk: #0c1f27;
+  --minty-navy-card: #0f242d;
+  --minty-navy-raised: #143341;
+  --minty-navy-line: #17323e;
+  --minty-navy-hover: #1a3e4d;
+  --minty-navy-edge: #2c4754;
+  --minty-navy-ink: #0f2d3a;
+  --minty-navy-disabled: #5a6d75;
+  --minty-navy-input: #6e848d;
+  --minty-navy-mute: #8fa3ab;
+  --minty-navy-text-2: #b4c4ca;
+  --minty-navy-text: #eef5f3;
+  --minty-navy-teal: #2fb8a6;
+  --minty-navy-link: #5ccfbf;
+  --minty-navy-selected: #124b6a;
+  --minty-navy-selected-ink: #b9e2d6;
+  --minty-navy-ok-bg: #0f3a35;
+  --minty-navy-ok-ink: #6fd7c0;
+  --minty-navy-info-bg: #0e2c44;
+  --minty-navy-info-ink: #7cc0f0;
+  --minty-navy-purple-bg: #2a2142;
+  --minty-navy-orange-bg: #3a2418;
+  --minty-navy-orange: #f0895a;
 }
 
 @theme {
@@ -309,71 +336,72 @@
   /* minty-web's frosted backdrop behind its dialogs (a 3px blur over this wash). */
   --color-overlay-frost: rgb(255 255 255 / 0.6);
 }
-/* Dark (owner, 2026-12-04): wherever <html> says so - see THEMES above. */
+/* Dark (owner, 2026-12-04): wherever <html> says so - see THEMES above. minty-www's navy (the
+   --minty-navy-* primitives), the Petty Cash name kept amber (the owner's choice). */
 :root[data-theme="dark"] {
   color-scheme: dark;
 
-  --color-surface-page: var(--minty-neutral-975);
-  --color-surface-card: var(--minty-neutral-950);
-  --color-surface-sunk: var(--minty-neutral-925);
-  --color-surface-raised: var(--minty-neutral-900);
-  --color-surface-canvas: var(--minty-neutral-975);
-  --color-surface-document: var(--minty-neutral-975);
+  --color-surface-page: var(--minty-navy-page);
+  --color-surface-card: var(--minty-navy-card);
+  --color-surface-sunk: var(--minty-navy-sunk);
+  --color-surface-raised: var(--minty-navy-raised);
+  --color-surface-canvas: var(--minty-navy-page);
+  --color-surface-document: var(--minty-navy-page);
 
-  --color-border-subtle: var(--minty-neutral-900);
-  --color-border-default: var(--minty-neutral-800);
-  --color-border-input: var(--minty-neutral-600);
-  --color-border-selected: var(--minty-brand-400);
+  --color-border-subtle: var(--minty-navy-line);
+  --color-border-default: var(--minty-navy-edge);
+  --color-border-input: var(--minty-navy-input);
+  --color-border-selected: var(--minty-mint-action-500);
   --color-border-focus: var(--minty-brand-300);
 
-  --color-text-primary: var(--minty-neutral-25);
-  --color-text-secondary: var(--minty-neutral-300);
-  --color-text-muted: var(--minty-neutral-400);
-  --color-text-disabled: var(--minty-neutral-600);
-  --color-text-link: var(--minty-brand-300);
-  --color-text-inverse: var(--minty-neutral-900);
+  --color-text-primary: var(--minty-navy-text);
+  --color-text-secondary: var(--minty-navy-text-2);
+  --color-text-muted: var(--minty-navy-mute);
+  --color-text-disabled: var(--minty-navy-disabled);
+  --color-text-link: var(--minty-navy-link);
+  --color-text-inverse: var(--minty-navy-ink);
 
-  --color-action-secondary-border: var(--minty-brand-400);
-  --color-action-secondary-text: var(--minty-brand-300);
+  --color-action-secondary-border: var(--minty-navy-teal);
+  --color-action-secondary-text: var(--minty-navy-link);
   --color-action-danger: var(--minty-red-300);
   --color-action-danger-hover: var(--minty-red-200);
-  --color-action-on-danger: var(--minty-neutral-975);
-  --color-action-disabled: var(--minty-neutral-900);
+  --color-action-on-danger: var(--minty-navy-page);
+  --color-action-disabled: var(--minty-navy-line);
 
-  --color-state-selected: var(--minty-brand-900);
-  --color-state-selected-ink: var(--minty-brand-300);
-  --color-state-hover: var(--minty-neutral-925);
+  --color-state-selected: var(--minty-navy-selected);
+  --color-state-selected-ink: var(--minty-navy-selected-ink);
+  --color-state-hover: var(--minty-navy-hover);
 
-  --color-status-success-bg: var(--minty-green-900);
-  --color-status-success-ink: var(--minty-green-300);
+  --color-status-success-bg: var(--minty-navy-ok-bg);
+  --color-status-success-ink: var(--minty-navy-ok-ink);
   --color-status-warning-bg: var(--minty-amber-900);
   --color-status-warning-ink: var(--minty-amber-300);
   --color-status-danger-bg: var(--minty-red-900);
   --color-status-danger-ink: var(--minty-red-300);
-  --color-status-info-bg: var(--minty-blue-900);
-  --color-status-info-ink: var(--minty-blue-300);
-  --color-status-neutral-bg: var(--minty-neutral-900);
-  --color-status-neutral-ink: var(--minty-neutral-300);
-  --color-status-progress-bg: var(--minty-brand-900);
-  --color-status-progress-ink: var(--minty-brand-300);
+  --color-status-info-bg: var(--minty-navy-info-bg);
+  --color-status-info-ink: var(--minty-navy-info-ink);
+  --color-status-neutral-bg: var(--minty-navy-hover);
+  --color-status-neutral-ink: var(--minty-navy-text-2);
+  --color-status-progress-bg: var(--minty-navy-selected);
+  --color-status-progress-ink: var(--minty-navy-selected-ink);
 
-  --color-module-payment-wash: var(--minty-blue-900);
-  --color-module-payment-ink: var(--minty-blue-300);
+  --color-module-payment-wash: var(--minty-navy-info-bg);
+  --color-module-payment-ink: var(--minty-navy-info-ink);
   --color-module-pettycash-wash: var(--minty-yellow-900);
   --color-module-pettycash-ink: var(--minty-amber-300);
 
   /* main's teal avatar, deepened (Light is teal, so Dark stays teal - not Part 13's yellow) */
-  --color-accent-avatar-bg: var(--minty-brand-900);
-  --color-accent-avatar-ink: var(--minty-brand-300);
+  --color-accent-avatar-bg: var(--minty-navy-selected);
+  --color-accent-avatar-ink: var(--minty-navy-selected-ink);
 
   /* Petty Cash data: only the light fills change; the marks read on a dark card as they are. */
-  --color-calendar-submitted: var(--minty-neutral-900);
-  --color-chart-bar: var(--minty-brand-900);
-  --color-chart-label: var(--minty-neutral-400);
-  --color-quick-purple-bg: var(--minty-pc-purple-bg-dark);
+  --color-calendar-submitted: var(--minty-navy-hover);
+  --color-chart-bar: var(--minty-navy-teal);
+  --color-chart-label: var(--minty-navy-mute);
+  --color-quick-purple-bg: var(--minty-navy-purple-bg);
   --color-quick-purple: var(--minty-pc-purple-dark);
-  --color-quick-orange-bg: var(--minty-pc-orange-bg-dark);
-  --color-quick-orange: var(--minty-pc-orange-dark);
+  --color-quick-orange-bg: var(--minty-navy-orange-bg);
+  --color-quick-orange: var(--minty-navy-orange);
 
   --color-tint-teal-bg: var(--minty-brand-900);
   --color-tint-teal-line: var(--minty-brand-800);
@@ -395,10 +423,10 @@
   --color-tint-indigo-bg: var(--minty-tint-indigo-bg-dark);
   --color-tint-pink-bg: var(--minty-tint-pink-bg-dark);
 
-  --color-scrollbar-track: var(--minty-neutral-925);
-  --color-scrollbar-thumb: var(--minty-neutral-700);
-  --color-scrollbar-thumb-hover: var(--minty-neutral-600);
+  --color-scrollbar-track: var(--minty-navy-sunk);
+  --color-scrollbar-thumb: var(--minty-navy-edge);
+  --color-scrollbar-thumb-hover: var(--minty-navy-disabled);
 
-  --color-overlay-scrim: rgb(0 0 0 / 0.64);
-  --color-overlay-frost: rgb(17 19 19 / 0.6);
+  --color-overlay-scrim: rgb(2 8 11 / 0.7);
+  --color-overlay-frost: rgb(10 26 33 / 0.6);
 }
