@@ -78,24 +78,41 @@ export function ReadingNotice({ title, detail }: { title: string; detail: string
   );
 }
 
+/** The band that sweeps across the read button (onboarding's Auto Fill nudge, `minty-shimmer`). */
+const SHIMMER_BAND = {
+  backgroundImage:
+    "linear-gradient(105deg, transparent 28%, color-mix(in oklab, var(--color-border-focus) 22%, transparent) 40%, color-mix(in oklab, var(--color-border-focus) 50%, transparent) 50%, color-mix(in oklab, var(--color-border-focus) 22%, transparent) 60%, transparent 72%)",
+  backgroundSize: "250% 100%",
+  backgroundRepeat: "no-repeat",
+  backgroundPosition: "160% 0",
+};
+
 /**
- * The press that starts a read (owner, 2026-11-18): a document is never read on attaching it, only
- * when the person asks. Secondary, never the form's primary action (Brand is never a fill): white,
- * the reader's teal border and label, radius 12, 44px tall, with the Beta pill after the label
- * (the user, 2026-11-26). `type="button"` - it never submits.
+ * "Read with Minty" (the user, 2026-12-07): the second way into a read, beside attaching a file in
+ * the box (which still reads at once, 2026-11-26). The form makes it open the same file picker, so
+ * a file picked through it is attached and read exactly as one picked in the box. Drawn as
+ * onboarding's Auto Fill button: white with a 2px mint edge, radius 12, the Minty mark, the label
+ * and a sparkle, mint with white ink on hover, and a light band sweeping across every 4 s (none
+ * while disabled, none under reduced motion); the Beta pill after the label (the user,
+ * 2026-11-26). 44px tall, `type="button"` - it never submits.
  */
 export function ReadButton({
   label,
   onClick,
   disabled = false,
   describedBy,
+  markSrc = "/minty-mark.png",
+  className = "",
 }: {
   label: string;
   onClick: () => void;
-  /** The company's AI reads are used up (owner, 2026-11-18): the reason sits beside it. */
+  /** A read is running, or the company's AI reads are used up (owner, 2026-11-18). */
   disabled?: boolean;
   /** The id of the reason beside a disabled button (`AllowanceNote`; nothing while open). */
   describedBy?: string;
+  /** The Minty mark's address; both apps serve `/minty-mark.png`. */
+  markSrc?: string;
+  className?: string;
 }) {
   return (
     <button
@@ -103,12 +120,31 @@ export function ReadButton({
       onClick={onClick}
       disabled={disabled}
       aria-describedby={describedBy}
-      className="group mb-1 mt-3 inline-flex min-h-11 max-w-full cursor-pointer items-center gap-2 rounded-[12px] border border-action-secondary-border bg-surface-card px-4 py-2 text-left text-sm font-semibold text-action-secondary-text hover:bg-state-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-border-focus disabled:cursor-not-allowed disabled:border-border-default disabled:bg-action-disabled disabled:text-text-disabled disabled:hover:bg-action-disabled"
+      className={`group relative isolate inline-flex min-h-11 max-w-full cursor-pointer items-center gap-2 overflow-hidden rounded-[12px] border-2 border-action-primary bg-surface-card py-1.5 pl-2 pr-3 text-left text-sm font-bold text-action-secondary-text transition-colors hover:bg-action-primary hover:text-action-on-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-border-focus disabled:cursor-not-allowed disabled:border-border-default disabled:bg-action-disabled disabled:text-text-disabled${className ? ` ${className}` : ""}`}
     >
-      <svg className="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+      {disabled ? null : (
+        <span
+          data-shimmer
+          aria-hidden="true"
+          style={SHIMMER_BAND}
+          className="pointer-events-none absolute inset-0 -z-10 animate-minty-shimmer group-hover:hidden motion-reduce:hidden"
+        />
+      )}
+      {/* eslint-disable-next-line @next/next/no-img-element -- a packaged component cannot use next/image's loader config */}
+      <img
+        src={markSrc}
+        alt=""
+        className="h-7 w-7 shrink-0 rounded-full object-contain transition-[filter] group-hover:brightness-0 group-hover:invert group-disabled:opacity-50 group-disabled:grayscale"
+      />
+      <span className="min-w-0 break-words">{label}</span>
+      <svg
+        className="h-4 w-4 shrink-0 animate-minty-sparkle text-action-primary group-hover:text-action-on-primary group-disabled:animate-none group-disabled:text-text-disabled motion-reduce:animate-none"
+        viewBox="0 0 24 24"
+        fill="currentColor"
+        aria-hidden="true"
+      >
         <path d="M12 2l2.4 6.2L21 10l-6.6 1.8L12 18l-2.4-6.2L3 10l6.6-1.8L12 2z" />
       </svg>
-      <span className="min-w-0 break-words">{label}</span>
       {/* hidden from the button's name, which stays the label; the caution reads "Beta" */}
       <BetaPill hidden className="group-disabled:opacity-60" />
     </button>
@@ -275,8 +311,8 @@ export const FILL_IN_MANUALLY = "Fill in manually";
 /**
  * The owner's caution, in both apps (Petty Cash expense, Payment Request bill): under the fields
  * once a read has filled any, until the line is saved. One sentence since 2026-11-23 (owner) - the
- * "check every field" and exchange-rate sentences are gone. In the warning amber (the user,
- * 2026-11-23), but not an alert, with the Beta pill before it (the user, 2026-11-26); the form
+ * "check every field" and exchange-rate sentences are gone. In secondary ink (the user, 2026-12-07;
+ * amber 2026-11-23 to 12-07), not an alert, with the Beta pill before it (the user, 2026-11-26); the form
  * puts its id in the save button's aria-describedby so it is read there.
  */
 export const AI_CAUTION = "AI suggestions may be inaccurate.";
@@ -287,7 +323,7 @@ export function AiCaution({ id }: { id: string }) {
     // Inline, so on a phone the sentence wraps beside the pill rather than under it.
     <div className="mb-1 mt-3 break-words text-sm">
       <BetaPill className="mr-2 align-[1px]" />
-      <span id={id} className="text-sm text-status-warning-ink">
+      <span id={id} className="text-sm text-text-secondary">
         {AI_CAUTION}
       </span>
     </div>

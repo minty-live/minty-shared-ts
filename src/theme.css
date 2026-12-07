@@ -48,6 +48,10 @@
   --animate-minty-rise: minty-rise 0.24s cubic-bezier(0.2, 0.8, 0.2, 1) both;
   --animate-minty-dot: minty-dot 1s ease-in-out infinite;
   --animate-minty-hop: minty-hop 0.7s cubic-bezier(0.3, 0.7, 0.4, 1.4) 1;
+  /* the reader's "Read with Minty" button (the user, 2026-12-07; onboarding's Auto Fill nudge):
+     a light band sweeps across it every 4 s, and its sparkle dims and turns now and then */
+  --animate-minty-shimmer: minty-shimmer 4s ease-in-out 0.2s infinite;
+  --animate-minty-sparkle: minty-sparkle 4.5s ease-in-out infinite;
 
   @keyframes minty-pop {
     from {
@@ -97,6 +101,33 @@
     }
     75% {
       transform: translateY(-4px) scale(1);
+    }
+  }
+
+  @keyframes minty-shimmer {
+    0% {
+      background-position: 160% 0;
+    }
+    30%,
+    100% {
+      background-position: -60% 0;
+    }
+  }
+
+  @keyframes minty-sparkle {
+    0%,
+    42% {
+      opacity: 1;
+      transform: scale(1) rotate(0deg);
+    }
+    50% {
+      opacity: 0.15;
+      transform: scale(0.78) rotate(18deg);
+    }
+    58%,
+    100% {
+      opacity: 1;
+      transform: scale(1) rotate(0deg);
     }
   }
 }

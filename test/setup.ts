@@ -8,6 +8,7 @@ import { cleanup, configure } from "@testing-library/react";
 import { afterEach, beforeEach } from "vitest";
 
 import { _setViewerLoaderForTests } from "../src/lib/viewer";
+import { _setMinReadingMsForTests } from "../src/reader/useDocumentReader";
 import { installFakeHost } from "./fakeHost";
 
 // Every test starts with a host registered and nobody looking. Without a host the packaged
@@ -17,6 +18,8 @@ import { installFakeHost } from "./fakeHost";
 beforeEach(() => {
   installFakeHost();
   _setViewerLoaderForTests(() => Promise.resolve(null));
+  // a read answers as soon as it is posted; the 3 s floor has its own tests (fake timers)
+  _setMinReadingMsForTests(0);
 });
 
 // findBy*/waitFor wait 2.5s, not the default 1s - minty-web's value, kept so a test behaves the

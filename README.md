@@ -285,6 +285,18 @@ onManual })` draws it (a status, never an alert) with "Try again" (`TRY_AGAIN`) 
   note and offered name stay); `unconfirmed(state, order)` lists the amber ones left (never teal);
   `unconfirmedWarning(document, names, action)` is the warning a form shows on submit while any is
   left ("Check the suggestions?", Go back / the app's "… anyway").
+  v0.55 (the user, 2026-12-07): a block, not a warning - "Confirm the suggestions", one OK, and
+  "Confirm, change or clear them before you …" (no "as it is"); a draft is never held.
+- v0.55 (the user, 2026-12-07): `ReadButton` returns as **Read with Minty**, drawn as onboarding's
+  Auto Fill (2px mint edge, the Minty mark from `markSrc` - default `/minty-mark.png` -, a sparkle,
+  mint on hover, a light band sweeping across every 4 s: `animate-minty-shimmer` and
+  `animate-minty-sparkle` in `theme.css`, none while disabled or under reduced motion; the Beta
+  pill). The apps put it on the attachment title line, opening the same file picker as the box.
+  `AiCaution`'s sentence is in the secondary ink (amber 2026-11-23 to 12-07). The reading cat is
+  Minty scanning (`/reader/minty-scanning.webm`/`.mp4`/`-still.webp`, 480x320, a 3 s loop played
+  forwards then backwards so it restarts without a jump, ~45 KB each) drawn with `place="preview"` in the form's preview area (`place="zone"` is gone), and a read
+  shows for at least `MIN_READING_MS` (3000): its outcome applies when the floor is reached
+  (`_setMinReadingMsForTests(0)` in each test setup).
 - v0.41 (the user, 2026-11-26): both apps read a document as soon as it is attached (when
   `canRead(status)`), with no `ReadButton` (still exported, unused); the same file is never read
   again except by a failure message's Try again. Before:

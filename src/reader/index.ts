@@ -7,4 +7,9 @@ export * from "./core";
 export * from "./pieces";
 export * from "./quality";
 export * from "./readingCat";
-export { useDocumentReader, type DocumentReaderOptions } from "./useDocumentReader";
+export {
+  _setMinReadingMsForTests,
+  MIN_READING_MS,
+  useDocumentReader,
+  type DocumentReaderOptions,
+} from "./useDocumentReader";

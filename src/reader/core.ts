@@ -15,8 +15,10 @@
  * document's different reading is only offered. One exception, by decision: a field still at the
  * form's own DEFAULT that the person has not touched (today's date, the default account) counts as
  * empty - `touched` records every field the person changed, even back to the same value.
- * SUBMIT IS NEVER BLOCKED: the read runs beside the form, and nothing is written until the person
- * saves (the API writes nothing either).
+ * THE READ NEVER BLOCKS SUBMIT: it runs beside the form, and nothing is written until the person
+ * saves (the API writes nothing either). One exception (the user, 2026-12-07): an amber "Please
+ * check" suggestion must be confirmed, changed or cleared before the final save (`unconfirmed`);
+ * a draft is never held.
  */
 
 import { formatDay } from "../lib/dates";
@@ -369,8 +371,8 @@ export function confirmed<V, F extends string>(
 
 /**
  * The amber suggestions still to confirm (the owner, 2026-12-02: Confirm only where the read is
- * unsure - orange "Please check"), in the form's order (`fields`): the warning on submit asks about
- * these. A teal suggestion is never asked about.
+ * unsure - orange "Please check"), in the form's order (`fields`): the final save is refused while
+ * any is left (the user, 2026-12-07), and the refusal names them. A teal suggestion never holds it.
  */
 export function unconfirmed<V, F extends string>(
   state: ReaderState<V, F>,
@@ -380,9 +382,10 @@ export function unconfirmed<V, F extends string>(
 }
 
 /**
- * The warning on Add while suggestions are not confirmed (the owner, 2026-12-02), Part 11's issue
- * then action. `names` are the fields as the form says them; `action` how the form's button goes on
- * ("add the expense").
+ * What the form says when Add is refused while suggestions are not confirmed (a warning with
+ * "anyway" from the owner, 2026-12-02; a block since the user, 2026-12-07 - one OK, no going on),
+ * Part 11's issue then action. `names` are the fields as the form says them; `action` what the
+ * form's button does ("add the expense").
  */
 export function unconfirmedWarning(
   document: ReadDocument,
@@ -393,8 +396,8 @@ export function unconfirmedWarning(
     names.length > 1 ? `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}` : names[0];
   const one = names.length === 1;
   return {
-    title: "Check the suggestions?",
-    text: `Minty filled the ${list} from the ${document} and ${one ? "it isn't" : "they aren't"} confirmed yet. Check ${one ? "it" : "them"}, or ${action} as it is.`,
+    title: "Confirm the suggestions",
+    text: `Minty filled the ${list} from the ${document} and ${one ? "it isn't" : "they aren't"} confirmed yet. Confirm, change or clear ${one ? "it" : "them"} before you ${action}.`,
   };
 }
 

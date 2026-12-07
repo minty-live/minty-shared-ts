@@ -5,7 +5,7 @@
 
 import { act, render, renderHook, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
   AI_CAUTION,
@@ -66,6 +66,8 @@ import {
   suggestionsOf,
   usedNote,
   useDocumentReader,
+  MIN_READING_MS,
+  _setMinReadingMsForTests,
   withoutDetectedName,
   withoutSuggestions,
   type ReaderSpec,
@@ -225,6 +227,83 @@ describe("the rules around a form's own values", () => {
 describe("useDocumentReader", () => {
   const file = new File(["%PDF-1.4"], "invoice.pdf", { type: "application/pdf" });
   const latch = () => createReaderLatch(`test.reader.${Math.random()}`);
+
+  // The user, 2026-12-07: the scan shows for at least 3 s (its whole sped-up loop), and what a
+  // read found shows as it goes - never behind it.
+  describe("at least 3 seconds", () => {
+    beforeEach(() => {
+      vi.useFakeTimers();
+      _setMinReadingMsForTests(MIN_READING_MS);
+    });
+    afterEach(() => {
+      vi.useRealTimers();
+      _setMinReadingMsForTests(0);
+    });
+    const settle = () => act(async () => vi.advanceTimersByTimeAsync(0));
+
+    it("is 3 seconds", () => expect(MIN_READING_MS).toBe(3000));
+
+    it("an answer at once is held until 3 s, then fills as the reading ends", async () => {
+      const post = vi.fn().mockResolvedValue({ suggestions: { amount: 1 }, reason: null });
+      const got = vi.fn();
+      const { result } = renderHook(() =>
+        useDocumentReader({ post, field: "f", latch: latch(), onSuggestions: got }),
+      );
+      act(() => void result.current.read(file));
+      await settle();
+      expect(post).toHaveBeenCalledTimes(1);
+      await act(async () => vi.advanceTimersByTimeAsync(2900));
+      expect(got).not.toHaveBeenCalled();
+      expect(result.current.reading).toBe(true);
+      await act(async () => vi.advanceTimersByTimeAsync(100));
+      expect(got).toHaveBeenCalledWith({ amount: 1 });
+      expect(result.current.reading).toBe(false);
+    });
+
+    it("an answer after 3 s fills as it arrives", async () => {
+      let answer: (v: unknown) => void = () => undefined;
+      const post = vi.fn(() => new Promise((resolve) => (answer = resolve)));
+      const got = vi.fn();
+      const { result } = renderHook(() =>
+        useDocumentReader({ post, field: "f", latch: latch(), onSuggestions: got }),
+      );
+      act(() => void result.current.read(file));
+      await act(async () => vi.advanceTimersByTimeAsync(4000));
+      expect(result.current.reading).toBe(true);
+      await act(async () => answer({ suggestions: { amount: 2 }, reason: null }));
+      await settle();
+      expect(got).toHaveBeenCalledWith({ amount: 2 });
+      expect(result.current.reading).toBe(false);
+    });
+
+    it("a failure is held the same way", async () => {
+      const post = vi.fn().mockResolvedValue({ suggestions: null, reason: "timeout" });
+      const { result } = renderHook(() =>
+        useDocumentReader({ post, field: "f", latch: latch(), onSuggestions: () => true }),
+      );
+      act(() => void result.current.read(file));
+      await act(async () => vi.advanceTimersByTimeAsync(1000));
+      expect(result.current.failed).toBe(false);
+      expect(result.current.reading).toBe(true);
+      await act(async () => vi.advanceTimersByTimeAsync(2000));
+      expect(result.current.failed).toBe(true);
+      expect(result.current.reading).toBe(false);
+    });
+
+    it("cancelling inside the 3 s applies nothing", async () => {
+      const post = vi.fn().mockResolvedValue({ suggestions: { amount: 1 }, reason: null });
+      const got = vi.fn();
+      const { result } = renderHook(() =>
+        useDocumentReader({ post, field: "f", latch: latch(), onSuggestions: got }),
+      );
+      act(() => void result.current.read(file));
+      await act(async () => vi.advanceTimersByTimeAsync(1000));
+      act(() => result.current.cancel());
+      expect(result.current.reading).toBe(false);
+      await act(async () => vi.advanceTimersByTimeAsync(5000));
+      expect(got).not.toHaveBeenCalled();
+    });
+  });
 
   it("posts the document under its field and hands the suggestions over", async () => {
     const post = vi.fn().mockResolvedValue({ suggestions: { amount: 1 }, reason: null });
@@ -492,8 +571,8 @@ describe("the classic pieces", () => {
     expect(AI_CAUTION).toBe("AI suggestions may be inaccurate.");
     expect(note).toHaveAttribute("id", "ai-caution");
     expect(note).toHaveClass("text-sm"); // never under 12px
-    expect(note).toHaveClass("text-status-warning-ink"); // amber (the user, 2026-11-23)
-    expect(note).not.toHaveClass("text-text-secondary");
+    expect(note).toHaveClass("text-text-secondary"); // secondary ink (the user, 2026-12-07; amber before)
+    expect(note).not.toHaveClass("text-status-warning-ink");
     expect(note).not.toHaveAttribute("role"); // not an alert: it stays on the form, quietly
   });
 
@@ -511,6 +590,32 @@ describe("the classic pieces", () => {
     await userEvent.click(button);
     expect(read).toHaveBeenCalledTimes(1);
     expect(submit).not.toHaveBeenCalled();
+  });
+  it("draw the read button as onboarding's Auto Fill: mint edge, the Minty mark, a sparkle, the shimmer (the user, 2026-12-07)", () => {
+    render(<ReadButton label="Read with Minty" onClick={() => {}} />);
+    const button = screen.getByRole("button", { name: "Read with Minty" });
+    expect(button).toHaveClass("border-2", "border-action-primary", "bg-surface-card");
+    // the mark is decoration: the name stays the label
+    const mark = button.querySelector("img");
+    expect(mark).toHaveAttribute("src", "/minty-mark.png");
+    expect(mark).toHaveAttribute("alt", "");
+    expect(button.querySelector("svg")).not.toBeNull(); // the sparkle
+    // a light band sweeps across every few seconds, never under reduced motion
+    const shimmer = button.querySelector("[data-shimmer]");
+    expect(shimmer).toHaveClass("animate-minty-shimmer", "motion-reduce:hidden");
+    expect(shimmer).toHaveAttribute("aria-hidden", "true");
+  });
+
+  it("draw the read button without the shimmer while it is disabled", () => {
+    render(<ReadButton label="Read with Minty" onClick={() => {}} disabled />);
+    const button = screen.getByRole("button", { name: "Read with Minty" });
+    expect(button).toBeDisabled();
+    expect(button.querySelector("[data-shimmer]")).toBeNull();
+  });
+
+  it("draw the read button's mark from the address it is given", () => {
+    render(<ReadButton label="Read with Minty" onClick={() => {}} markSrc="/m.png" />);
+    expect(screen.getByRole("button").querySelector("img")).toHaveAttribute("src", "/m.png");
   });
 });
 
@@ -864,16 +969,16 @@ describe("confirming a suggestion (the owner, 2026-12-02)", () => {
     expect(unconfirmed(start(), ["amount", "date"])).toEqual([]);
   });
 
-  it("words the warning for a receipt and an invoice", () => {
+  it("words the block for a receipt and an invoice: no going on as it is (the user, 2026-12-07)", () => {
     expect(unconfirmedWarning("receipt", ["amount"], "add the expense")).toEqual({
-      title: "Check the suggestions?",
-      text: "Minty filled the amount from the receipt and it isn't confirmed yet. Check it, or add the expense as it is.",
+      title: "Confirm the suggestions",
+      text: "Minty filled the amount from the receipt and it isn't confirmed yet. Confirm, change or clear it before you add the expense.",
     });
     expect(
       unconfirmedWarning("invoice", ["amount", "supplier", "due date"], "send the payment request"),
     ).toEqual({
-      title: "Check the suggestions?",
-      text: "Minty filled the amount, supplier and due date from the invoice and they aren't confirmed yet. Check them, or send the payment request as it is.",
+      title: "Confirm the suggestions",
+      text: "Minty filled the amount, supplier and due date from the invoice and they aren't confirmed yet. Confirm, change or clear them before you send the payment request.",
     });
   });
 
@@ -940,6 +1045,19 @@ describe("the reading cat (the user, 2026-11-26)", () => {
     expect(READING_CAT_ASSETS).toEqual([READING_CAT_WEBM, READING_CAT_MP4, READING_CAT_STILL]);
   });
 
+  it("is Minty scanning, a 3:2 clip (the user, 2026-12-07)", () => {
+    expect(READING_CAT_ASSETS).toEqual([
+      "/reader/minty-scanning.webm",
+      "/reader/minty-scanning.mp4",
+      "/reader/minty-scanning-still.webp",
+    ]);
+    const { container } = render(<ReadingCat size="large" document="receipt" />);
+    const video = container.querySelector("video")!;
+    expect(video).toHaveAttribute("width", "480");
+    expect(video).toHaveAttribute("height", "320");
+    expect(video).toHaveClass("aspect-[3/2]");
+  });
+
   it("plays a silent loop - WebM, then MP4 for Safari - with the words as the status", () => {
     const { container } = render(<ReadingCat size="large" document="receipt" />);
     const status = screen.getByRole("status");
@@ -983,10 +1101,10 @@ describe("the reading cat (the user, 2026-11-26)", () => {
   });
 });
 
-describe("the reading cat in the upload box's place (the user, 2026-11-26)", () => {
-  it("fills the slot with no margins, at least the box's height, with the app's own sizes", () => {
+describe("the scanning cat in the preview's place (the user, 2026-12-07)", () => {
+  it("fills the slot with no margins, at least the preview's height, with the app's own sizes", () => {
     render(
-      <ReadingCat size="large" document="invoice" place="zone" className="sm:min-h-[176px]" />,
+      <ReadingCat size="large" document="invoice" place="preview" className="sm:min-h-[176px]" />,
     );
     const status = screen.getByRole("status");
     expect(status).toHaveClass("min-h-[156px]", "w-full", "sm:min-h-[176px]");
@@ -995,9 +1113,9 @@ describe("the reading cat in the upload box's place (the user, 2026-11-26)", () 
   });
 });
 
-describe("the reading cat after the first day, in the upload box's place (the user, 2026-11-26)", () => {
-  it("after the first day fills the box the same way, saying Reading…", () => {
-    const { container } = render(<ReadingCat size="small" document="receipt" place="zone" />);
+describe("the scanning cat after the first day, in the preview's place", () => {
+  it("after the first day fills the preview the same way, saying Reading…", () => {
+    const { container } = render(<ReadingCat size="small" document="receipt" place="preview" />);
     const status = screen.getByRole("status");
     expect(status).toHaveClass("min-h-[156px]", "w-full", "justify-center");
     expect(status).toHaveTextContent(/^Reading…$/);

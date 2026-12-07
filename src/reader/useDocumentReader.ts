@@ -12,6 +12,12 @@
  * (`onSuggestions` returning false). Never for an abort or a refusal. `failed` is `failure !== null`.
  * `retry` reads the same document again, at most `MAX_READ_RETRIES` times and only for a failure a
  * second try can mend; `dismiss` puts the message away ("Fill in manually").
+ *
+ * AT LEAST 3 SECONDS (the user, 2026-12-07): a read stays `reading` for `MIN_READING_MS` from its
+ * start - the scanning clip's whole sped-up loop - and what it found (suggestions, a refusal, a
+ * warning, a failure) is applied only then, so the fields fill as the scan goes. A slower answer
+ * applies as it arrives. Cancel, a new document or unmounting still drops it at once. The
+ * allowance (`onStatus`) is passed on as soon as it is known.
  */
 
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -32,6 +38,22 @@ import {
 } from "./core";
 
 const UNREADABLE: ReadFailure = { kind: "unreadable", maxFileMb: null };
+
+/** The shortest a read shows (the user, 2026-12-07): the scanning clip's loop. */
+export const MIN_READING_MS = 3000;
+
+let minReadingMs = MIN_READING_MS;
+
+/** Tests only: the floor, 0 so a mocked answer applies at once (the shared and app setups). */
+export function _setMinReadingMsForTests(ms: number): void {
+  minReadingMs = ms;
+}
+
+/** Waits out what is left of the floor since `started`. */
+function untilFloor(started: number): Promise<void> | null {
+  const left = minReadingMs - (Date.now() - started);
+  return left > 0 ? new Promise((resolve) => setTimeout(resolve, left)) : null;
+}
 
 export type DocumentReaderOptions<S> = {
   /** Sends the form (the reading copy under `field`, with the document's own name) and returns the JSON answer. */
@@ -123,6 +145,7 @@ export function useDocumentReader<S>({
     const abort = new AbortController();
     controller.current = abort;
     setReading(true);
+    const started = Date.now();
     try {
       const copy = await readingCopy(file);
       if (mine !== token.current) return;
@@ -133,6 +156,9 @@ export function useDocumentReader<S>({
       latch.noteAnswer(answer as { reason?: string | null } | null);
       const status = readerStatusOf(answer);
       if (status) onStatus?.(status);
+      if (mine !== token.current) return;
+      const wait = untilFloor(started);
+      if (wait) await wait;
       if (mine !== token.current) return;
       const suggestions = suggestionsOf<S>(answer);
       onWarning?.(documentWarningOf(answer));
@@ -147,8 +173,11 @@ export function useDocumentReader<S>({
         mine === token.current &&
         !abort.signal.aborted &&
         (error as Error)?.name !== "AbortError"
-      )
-        setFailure(UNREADABLE);
+      ) {
+        const wait = untilFloor(started);
+        if (wait) await wait;
+        if (mine === token.current) setFailure(UNREADABLE);
+      }
     } finally {
       if (mine === token.current) {
         controller.current = null;

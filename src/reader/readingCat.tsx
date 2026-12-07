@@ -1,9 +1,10 @@
 "use client";
 
 /**
- * The reading cat (the user, 2026-11-26): while a receipt or invoice is read, Minty at her laptop
- * plays in a loop, and goes the moment the answer (or an error) arrives - the form shows it only
- * while `useDocumentReader`'s `reading` is true.
+ * The reading cat (the user, 2026-11-26): while a receipt or invoice is read, Minty plays in a loop
+ * - since 2026-12-07 (the user) Minty scanning a page through her glasses, in the form's PREVIEW
+ * area, for at least one 3 s loop (`useDocumentReader`'s `MIN_READING_MS`). The form shows it only
+ * while `reading` is true.
  *
  * Words by use: for 24 hours from a person's first answered read (`ReaderStatus.first_read_at`,
  * worked out by the API from `ai_read`), and before it, "Minty is reading your receipt…"; after
@@ -11,9 +12,12 @@
  * words, not the picture). Under reduce motion, the still frame.
  *
  * The files are each app's to serve (`READING_CAT_ASSETS`, from `public/reader/`; Next cannot
- * serve a file out of node_modules): a 480x270, 5 s silent loop as VP9 WebM (~140 KB) and
- * baseline H.264 MP4 (~170 KB, for Safari without VP9), and one WebP frame. The video's
- * background is white, so it sits on the card's white.
+ * serve a file out of node_modules): a 480x320 (3:2), 3 s silent loop - from the user's 5.2 s 4K
+ * clip, cropped to the cat and the page: 1.5 s of the steady scan (from 0.7 s, once the glasses'
+ * glow is on) played forwards then backwards, so the loop restarts with no visible jump (the user,
+ * 2026-12-07) - as VP9 WebM (~45 KB) and baseline H.264 MP4 (~45 KB, for Safari without VP9), and
+ * one WebP frame. The video's background is white, so it
+ * sits on the card's white.
  */
 
 import { useEffect, useRef, useState } from "react";
@@ -21,9 +25,9 @@ import { useEffect, useRef, useState } from "react";
 import type { ReaderStatus } from "./allowance";
 import type { ReadDocument } from "./core";
 
-export const READING_CAT_WEBM = "/reader/minty-reading.webm";
-export const READING_CAT_MP4 = "/reader/minty-reading.mp4";
-export const READING_CAT_STILL = "/reader/minty-reading-still.webp";
+export const READING_CAT_WEBM = "/reader/minty-scanning.webm";
+export const READING_CAT_MP4 = "/reader/minty-scanning.mp4";
+export const READING_CAT_STILL = "/reader/minty-scanning-still.webp";
 /** Every file the reading cat draws: each app serves them (its packaged-assets test). */
 export const READING_CAT_ASSETS = [READING_CAT_WEBM, READING_CAT_MP4, READING_CAT_STILL] as const;
 
@@ -86,7 +90,7 @@ function CatPicture({ className }: { className: string }) {
         alt=""
         aria-hidden="true"
         width={480}
-        height={270}
+        height={320}
         className={className}
       />
     );
@@ -101,7 +105,7 @@ function CatPicture({ className }: { className: string }) {
       poster={READING_CAT_STILL}
       aria-hidden="true"
       width={480}
-      height={270}
+      height={320}
       className={className}
     >
       <source src={READING_CAT_WEBM} type="video/webm" />
@@ -116,10 +120,10 @@ function CatPicture({ className }: { className: string }) {
  * size only picks the words: `large` "Minty is reading your receipt…", `small` "Reading…". A
  * status, never an alert; shown only while reading.
  *
- * `place="zone"` (the user, 2026-11-26): drawn IN the upload box's slot while the read runs - no
- * margins, at least the box's 156px tall, filling the slot. The app puts it where its drop zone
- * was and brings the zone back when the read ends. `className` adds the app's own sizes (e.g. the
- * zone's taller `sm:` height).
+ * `place="preview"` (the user, 2026-12-07; the upload box's slot from 2026-11-26): drawn IN the
+ * form's preview area while the read runs - no margins, at least 156px tall, filling the slot. The
+ * app hides its attachment box meanwhile and brings the preview and the box back when the read
+ * ends. `className` adds the app's own sizes (e.g. the preview's taller `sm:` height).
  */
 export function ReadingCat({
   size,
@@ -129,15 +133,15 @@ export function ReadingCat({
 }: {
   size: ReadingCatSize;
   document: ReadDocument;
-  place?: "below" | "zone";
+  place?: "below" | "preview";
   className?: string;
 }) {
   return (
     <div
       role="status"
-      className={`flex flex-col items-center justify-center rounded-[12px] border border-border-default bg-surface-card px-4 py-3 text-center ${place === "zone" ? "min-h-[156px] w-full" : "mb-1 mt-3"}${className ? ` ${className}` : ""}`}
+      className={`flex flex-col items-center justify-center rounded-[12px] border border-border-default bg-surface-card px-4 py-3 text-center ${place === "preview" ? "min-h-[156px] w-full" : "mb-1 mt-3"}${className ? ` ${className}` : ""}`}
     >
-      <CatPicture className="aspect-video h-auto w-full max-w-[240px] object-contain" />
+      <CatPicture className="aspect-[3/2] h-auto w-full max-w-[240px] object-contain" />
       <p className="mt-2 break-words text-sm font-medium text-text-link">
         {readingCatText(size, document)}
       </p>
