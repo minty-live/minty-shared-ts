@@ -281,8 +281,13 @@
   /* Petty Cash (owner, 2026-11-18): data colours, never buttons or alerts. */
   --color-pettycash-sales: var(--minty-pc-sales);
   --color-calendar-today: var(--minty-pc-sales);
-  --color-calendar-missing: var(--minty-pc-cal-missing);
-  --color-calendar-submitted: var(--minty-pc-cal-submitted);
+  /* The Report Calendar's two statuses (the user, 2026-12-07 - over the owner's 18 Nov "main's own
+     colours"): soft status fills with readable numbers, Submitted green and Not Submitted red. Today is
+     a quiet marker in the app, no longer a fill (calendar-today stays for the role list only). */
+  --color-calendar-missing: var(--color-status-danger-bg);
+  --color-calendar-missing-ink: var(--color-status-danger-ink);
+  --color-calendar-submitted: var(--color-status-success-bg);
+  --color-calendar-submitted-ink: var(--color-status-success-ink);
   --color-calendar-weekend: var(--minty-pc-weekend);
   --color-chart-bar: var(--minty-pc-chart-bar);
   --color-chart-label: var(--minty-pc-chart-label);
@@ -395,7 +400,11 @@
   --color-accent-avatar-ink: var(--minty-navy-selected-ink);
 
   /* Petty Cash data: only the light fills change; the marks read on a dark card as they are. */
-  --color-calendar-submitted: var(--minty-navy-hover);
+  /* the calendar's statuses follow the status roles' navy values (the user, 2026-12-07) */
+  --color-calendar-missing: var(--color-status-danger-bg);
+  --color-calendar-missing-ink: var(--color-status-danger-ink);
+  --color-calendar-submitted: var(--color-status-success-bg);
+  --color-calendar-submitted-ink: var(--color-status-success-ink);
   --color-chart-bar: var(--minty-navy-teal);
   --color-chart-label: var(--minty-navy-mute);
   --color-quick-purple-bg: var(--minty-navy-purple-bg);

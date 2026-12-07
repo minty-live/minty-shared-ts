@@ -42,7 +42,6 @@ const SAME_IN_BOTH = new Set([
   "--color-surface-paper",
   "--color-pettycash-sales",
   "--color-calendar-today",
-  "--color-calendar-missing",
   "--color-calendar-weekend",
   "--color-chart-day",
   "--color-chart-day-label",
@@ -144,6 +143,8 @@ describe("colors.css - Dark (owner, 2026-12-04; the device or the sidebar's them
     ["--color-text-muted", "--color-surface-raised"],
     ["--color-text-link", "--color-surface-raised"],
     ["--color-chart-label", "--color-surface-card"],
+    ["--color-calendar-submitted-ink", "--color-calendar-submitted"],
+    ["--color-calendar-missing-ink", "--color-calendar-missing"],
     ["--color-text-link", "--color-surface-card"],
     ["--color-action-secondary-text", "--color-surface-card"],
     ["--color-action-on-danger", "--color-action-danger"],
@@ -178,6 +179,8 @@ describe("colors.css - Dark (owner, 2026-12-04; the device or the sidebar's them
     // Petty Cash's Sales History bars: 1.70:1 in the grey Dark (2026-12-04), fixed by the navy
     ["--color-chart-bar", "--color-surface-card"],
     ["--color-scrollbar-thumb-hover", "--color-scrollbar-track"],
+    // an input's edge on a sunk panel (2026-12-07)
+    ["--color-border-input", "--color-surface-sunk"],
   ];
   it.each(AA_UI)("draws %s on %s at 3:1 in Dark", (line, ground) => {
     expect(contrast(resolve(line, "dark"), resolve(ground, "dark"))).toBeGreaterThanOrEqual(3);
