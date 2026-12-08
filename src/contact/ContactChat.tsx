@@ -4,8 +4,8 @@
  * The "Talk to Minty" chat window (`./script.ts` decides what is shown). A full-screen sheet on a
  * phone; from `sm` a 380px panel docked above the cat.
  *
- * The owner's shape (2026-11-05): the main topics as rows under Minty's greeting; picking one
- * opens a new chat in it. Contact Support asks one question at a time - name, email, company,
+ * The owner's shape (2026-11-05), opened straight on Contact Support (user, 2026-12-08: no
+ * main-topics page while it is the only one): it asks one question at a time - name, email, company,
  * then the topics (rows in the conversation) and the message - each answer checked as it is
  * typed, the email most of all. Then a review: every answer with its own Edit, and Send. The
  * composer sits at the bottom, with "Ask something else" after a send. The header's back arrow
@@ -14,7 +14,9 @@
  *
  * Files (user, 2026-12-04): a paperclip beside the message box picks up to five (`FILES_MAX`);
  * they show as removable chips under it, as a line after the message, and as the review's Files
- * row, whose Edit goes back to the message question.
+ * row, whose Edit goes back to the message question. Tapping a chip opens it full screen
+ * (`./AttachmentPeek`, user, 2026-12-08) when it is a photo or PDF; any other file is attachment
+ * only. A screenshot pasted into the message box is attached too (`pastedFiles`).
  *
  * Non-modal, like any chat: the page stays usable beside it on a computer. Focus moves to what the
  * step asks for, so a keyboard or screen-reader user is always at the question; Escape closes and
@@ -24,18 +26,19 @@
  * in, the typing dots bounce. None of it under reduced motion (`POP`, `PRESS`, `DOT`).
  */
 
-import { Fragment, useEffect, useId, useRef, type Dispatch, type ReactNode } from "react";
+import { Fragment, useEffect, useId, useRef, useState, type Dispatch, type ReactNode } from "react";
 
 import { EMAIL_ASCII_HINT, useEmailInput } from "../lib/emailInput";
 import { formatFileSize } from "../lib/fileSize";
-import { BackGlyph, CloseGlyph, MintyAvatar, PaperclipGlyph, SendGlyph } from "./glyphs";
+import { AttachmentPeek, previewKind } from "./AttachmentPeek";
+import { CloseGlyph, PaperclipGlyph, SendGlyph } from "./glyphs";
+import { ContactWindow } from "./ContactWindow";
 import type { ContactLookClasses } from "./looks";
 import {
   CONTACT_FIELDS,
   FIELD_LABELS,
   FILES_ACCEPT,
   FILES_MAX,
-  MAIN_TOPICS,
   MESSAGE_MAX,
   TOPICS,
   fieldProblem,
@@ -75,6 +78,30 @@ function question(field: ContactField, state: ChatState): string {
   }
 }
 
+/**
+ * The files a paste into the message box carries - a screenshot from the clipboard (user,
+ * 2026-12-08) - or none when it carries text too (cells copied from a spreadsheet come with a
+ * picture of themselves; the text is what was meant). A browser names every pasted picture
+ * "image.png", so each is named "Pasted image N", numbered on from the ones attached.
+ */
+function pastedFiles(data: DataTransfer, attached: File[]): File[] {
+  const picked = Array.from(data.files ?? []);
+  if (picked.length === 0 || data.getData("text/plain")) return [];
+  let n = Math.max(
+    0,
+    ...attached.map((f) => Number(/^Pasted image (\d+)\./.exec(f.name)?.[1] ?? 0)),
+  );
+  return picked.map((f) => {
+    if (!f.type.startsWith("image/")) return f;
+    n += 1;
+    const ext = f.name.includes(".") ? f.name.split(".").pop() : f.type.slice("image/".length);
+    return new File([f], `Pasted image ${n}.${ext}`, {
+      type: f.type,
+      lastModified: f.lastModified,
+    });
+  });
+}
+
 const COMPOSER_LABEL: Record<Exclude<ContactField, "topic">, string> = {
   name: "Your name",
   email: "Your email",
@@ -110,12 +137,10 @@ export function ContactChat({
   /** Puts an auto-saved message back (`DraftRestore`), when there is one; draws nothing. */
   draftNotice?: ReactNode;
 }) {
-  const titleId = useId();
   const composerId = useId();
   const problemId = useId();
   const filesProblemId = useId();
   const picker = useRef<HTMLInputElement>(null);
-  const firstMain = useRef<HTMLButtonElement>(null);
   const firstTopic = useRef<HTMLButtonElement>(null);
   const composer = useRef<HTMLInputElement & HTMLTextAreaElement>(null);
   const sendButton = useRef<HTMLButtonElement>(null);
@@ -123,6 +148,26 @@ export function ContactChat({
   const askElse = useRef<HTMLButtonElement>(null);
   const log = useRef<HTMLDivElement>(null);
   const email = useEmailInput((value) => dispatch({ type: "type", draft: value }));
+  /** The attached file shown full screen, from its chip (user, 2026-12-08). */
+  const [peek, setPeek] = useState<{ file: File; url: string } | null>(null);
+  // Its object URL: made on the tap, revoked on close - or when the chat goes with it open.
+  const peekUrl = useRef<string | null>(null);
+  const openPeek = (file: File) => {
+    const url = URL.createObjectURL(file);
+    peekUrl.current = url;
+    setPeek({ file, url });
+  };
+  const closePeek = () => {
+    if (peekUrl.current) URL.revokeObjectURL(peekUrl.current);
+    peekUrl.current = null;
+    setPeek(null);
+  };
+  useEffect(
+    () => () => {
+      if (peekUrl.current) URL.revokeObjectURL(peekUrl.current);
+    },
+    [],
+  );
 
   const step = state.step;
   const asking = step === "name" || step === "email" || step === "company" || step === "message";
@@ -137,8 +182,7 @@ export function ContactChat({
 
   // Focus follows the question being asked.
   useEffect(() => {
-    if (step === "main") firstMain.current?.focus();
-    else if (step === "topic") firstTopic.current?.focus();
+    if (step === "topic") firstTopic.current?.focus();
     else if (asking) composer.current?.focus();
     else if (step === "review") sendButton.current?.focus();
     else if (step === "failed") retryButton.current?.focus();
@@ -169,152 +213,137 @@ export function ContactChat({
   const files = state.answers.files;
   const editButton = `-my-1 min-h-11 shrink-0 cursor-pointer rounded-xl px-3 text-sm font-semibold ${FOCUS_RING} ${PRESS} ${look.footerAction}`;
 
-  let transcript: ReactNode;
-  if (step === "main") {
-    transcript = (
-      <>
-        <p className={minty}>{name ? `Hi ${name}! ` : "Hi! "}What can I help you with?</p>
-        <div className={`flex flex-col gap-1.5 ${POP}`} role="group" aria-label="Main topics">
-          {MAIN_TOPICS.map((main, i) => (
+  const transcript: ReactNode = (
+    <>
+      <p className={minty}>
+        {name ? `Hi ${name}! ` : "Hi! "}I&apos;ll take a few details so the team can reply.
+      </p>
+      {answered.map((field) => (
+        <Fragment key={field}>
+          <p className={minty}>{question(field, { ...state, editing: false })}</p>
+          <p className={me}>{shown(field)}</p>
+          {field === "message" && files.length > 0 ? (
+            <p className={me}>Attached: {files.map((f) => f.name).join(", ")}</p>
+          ) : null}
+        </Fragment>
+      ))}
+      {!done ? <p className={minty}>{question(step as ContactField, state)}</p> : null}
+      {step === "message" && !state.editing ? (
+        // a small way back to the topics (user, 2026-12-08); the message and files are kept
+        <button
+          type="button"
+          onClick={() => dispatch({ type: "changeTopic" })}
+          className={`-mt-2 min-h-11 self-start cursor-pointer rounded-xl px-3 text-xs font-semibold ${FOCUS_RING} ${PRESS} ${POP} ${look.footerAction}`}
+        >
+          Change topic
+        </button>
+      ) : null}
+      {step === "topic" ? (
+        <div className={`grid grid-cols-2 gap-1.5 ${POP}`} role="group" aria-label="Topics">
+          {TOPICS.map((topic, i) => (
             <button
-              key={main}
-              ref={i === 0 ? firstMain : undefined}
+              key={topic}
+              ref={i === 0 ? firstTopic : undefined}
               type="button"
-              onClick={() => dispatch({ type: "pickMain", main })}
-              className={row}
+              aria-pressed={state.answers.topic === topic}
+              onClick={() => dispatch({ type: "pickTopic", topic })}
+              className={`${row} ${state.answers.topic === topic ? look.rowSelected : ""}`}
             >
-              <span className="min-w-0 flex-1">{main}</span>
-              <span aria-hidden="true" className={`text-lg leading-none ${look.rowMark}`}>
-                ›
-              </span>
+              {topic}
             </button>
           ))}
         </div>
-      </>
-    );
-  } else {
-    transcript = (
-      <>
-        <p className={minty}>{state.main}. I&apos;ll take a few details so the team can reply.</p>
-        {answered.map((field) => (
-          <Fragment key={field}>
-            <p className={minty}>{question(field, { ...state, editing: false })}</p>
-            <p className={me}>{shown(field)}</p>
-            {field === "message" && files.length > 0 ? (
-              <p className={me}>Attached: {files.map((f) => f.name).join(", ")}</p>
-            ) : null}
-          </Fragment>
-        ))}
-        {!done ? <p className={minty}>{question(step as ContactField, state)}</p> : null}
-        {step === "topic" ? (
-          <div className={`grid grid-cols-2 gap-1.5 ${POP}`} role="group" aria-label="Topics">
-            {TOPICS.map((topic, i) => (
-              <button
-                key={topic}
-                ref={i === 0 ? firstTopic : undefined}
-                type="button"
-                aria-pressed={state.answers.topic === topic}
-                onClick={() => dispatch({ type: "pickTopic", topic })}
-                className={`${row} ${state.answers.topic === topic ? look.rowSelected : ""}`}
-              >
-                {topic}
-              </button>
-            ))}
-          </div>
-        ) : null}
-        {done ? (
-          <>
-            <p className={minty}>
-              Here&apos;s what I&apos;ll send. Change anything before it goes.
-            </p>
-            <dl
-              aria-label="Your answers"
-              className={`flex flex-col gap-0.5 rounded-xl p-1.5 ${POP} ${look.review}`}
-            >
-              {CONTACT_FIELDS.map((field) => (
-                <div key={field} className="flex items-start gap-2 px-2 py-1.5">
-                  <div className="min-w-0 flex-1">
-                    <dt className={`text-xs leading-4 ${look.label}`}>{FIELD_LABELS[field]}</dt>
-                    <dd
-                      className={`mt-0.5 whitespace-pre-wrap break-words text-sm leading-5 ${look.title}`}
-                    >
-                      {shown(field)}
-                    </dd>
-                  </div>
-                  {step === "review" || step === "failed" ? (
-                    <button
-                      type="button"
-                      aria-label={`Edit ${FIELD_LABELS[field].toLowerCase()}`}
-                      onClick={() => dispatch({ type: "editField", field })}
-                      className={editButton}
-                    >
-                      Edit
-                    </button>
-                  ) : null}
-                </div>
-              ))}
-              <div className="flex items-start gap-2 px-2 py-1.5">
+      ) : null}
+      {done ? (
+        <>
+          <p className={minty}>Here&apos;s what I&apos;ll send. Change anything before it goes.</p>
+          <dl
+            aria-label="Your answers"
+            className={`flex flex-col gap-0.5 rounded-xl p-1.5 ${POP} ${look.review}`}
+          >
+            {CONTACT_FIELDS.map((field) => (
+              <div key={field} className="flex items-start gap-2 px-2 py-1.5">
                 <div className="min-w-0 flex-1">
-                  <dt className={`text-xs leading-4 ${look.label}`}>Files</dt>
+                  <dt className={`text-xs leading-4 ${look.label}`}>{FIELD_LABELS[field]}</dt>
                   <dd
                     className={`mt-0.5 whitespace-pre-wrap break-words text-sm leading-5 ${look.title}`}
                   >
-                    {files.length ? files.map((f) => f.name).join("\n") : "None"}
+                    {shown(field)}
                   </dd>
                 </div>
                 {step === "review" || step === "failed" ? (
                   <button
                     type="button"
-                    aria-label="Edit files"
-                    onClick={() => dispatch({ type: "editField", field: "message" })}
+                    aria-label={`Edit ${FIELD_LABELS[field].toLowerCase()}`}
+                    onClick={() => dispatch({ type: "editField", field })}
                     className={editButton}
                   >
                     Edit
                   </button>
                 ) : null}
               </div>
-            </dl>
-          </>
-        ) : null}
-        {step === "review" ? (
+            ))}
+            <div className="flex items-start gap-2 px-2 py-1.5">
+              <div className="min-w-0 flex-1">
+                <dt className={`text-xs leading-4 ${look.label}`}>Files</dt>
+                <dd
+                  className={`mt-0.5 whitespace-pre-wrap break-words text-sm leading-5 ${look.title}`}
+                >
+                  {files.length ? files.map((f) => f.name).join("\n") : "None"}
+                </dd>
+              </div>
+              {step === "review" || step === "failed" ? (
+                <button
+                  type="button"
+                  aria-label="Edit files"
+                  onClick={() => dispatch({ type: "editField", field: "message" })}
+                  className={editButton}
+                >
+                  Edit
+                </button>
+              ) : null}
+            </div>
+          </dl>
+        </>
+      ) : null}
+      {step === "review" ? (
+        <button
+          ref={sendButton}
+          type="button"
+          onClick={onSend}
+          className={`${button} self-stretch ${POP} ${look.primary}`}
+        >
+          Send
+        </button>
+      ) : null}
+      {step === "sending" ? (
+        <p className={`${minty} inline-flex items-center gap-1`} aria-label="Minty is sending">
+          <span className={`size-1.5 rounded-full ${DOT} ${look.dot}`} />
+          <span className={`size-1.5 rounded-full [animation-delay:150ms] ${DOT} ${look.dot}`} />
+          <span className={`size-1.5 rounded-full [animation-delay:300ms] ${DOT} ${look.dot}`} />
+        </p>
+      ) : null}
+      {step === "sent" ? (
+        <p className={minty}>
+          Sent! We&apos;ll reply to {state.replyTo ?? state.answers.email}, usually within one
+          business day.
+        </p>
+      ) : null}
+      {step === "failed" ? (
+        <>
+          <p className={minty}>{state.error}</p>
           <button
-            ref={sendButton}
+            ref={retryButton}
             type="button"
             onClick={onSend}
             className={`${button} self-stretch ${POP} ${look.primary}`}
           >
-            Send
+            Try again
           </button>
-        ) : null}
-        {step === "sending" ? (
-          <p className={`${minty} inline-flex items-center gap-1`} aria-label="Minty is sending">
-            <span className={`size-1.5 rounded-full ${DOT} ${look.dot}`} />
-            <span className={`size-1.5 rounded-full [animation-delay:150ms] ${DOT} ${look.dot}`} />
-            <span className={`size-1.5 rounded-full [animation-delay:300ms] ${DOT} ${look.dot}`} />
-          </p>
-        ) : null}
-        {step === "sent" ? (
-          <p className={minty}>
-            Sent! We&apos;ll reply to {state.replyTo ?? state.answers.email}, usually within one
-            business day.
-          </p>
-        ) : null}
-        {step === "failed" ? (
-          <>
-            <p className={minty}>{state.error}</p>
-            <button
-              ref={retryButton}
-              type="button"
-              onClick={onSend}
-              className={`${button} self-stretch ${POP} ${look.primary}`}
-            >
-              Try again
-            </button>
-          </>
-        ) : null}
-      </>
-    );
-  }
+        </>
+      ) : null}
+    </>
+  );
 
   const suggestion =
     step === "name" || step === "email" || step === "company" ? suggestions[step] : undefined;
@@ -326,52 +355,8 @@ export function ContactChat({
   } as const;
 
   return (
-    <div
-      role="dialog"
-      aria-labelledby={titleId}
-      onKeyDown={(e) => {
-        if (e.key === "Escape") {
-          e.stopPropagation();
-          onClose();
-        }
-      }}
-      className={`fixed inset-0 z-[160] flex min-w-0 flex-col sm:inset-auto sm:bottom-[calc(max(1rem,env(safe-area-inset-bottom))+128px)] sm:h-[min(640px,calc(100dvh-160px))] sm:w-[380px] sm:overflow-hidden sm:rounded-2xl animate-minty-rise motion-reduce:animate-none ${side === "left" ? "sm:left-6 sm:origin-bottom-left" : `sm:right-6 sm:origin-bottom-right ${rail ? "xl:right-[calc(280px+1.5rem)]" : ""}`} ${look.window}`}
-    >
-      <header
-        className={`flex shrink-0 items-center gap-3 px-4 py-3 pt-[max(12px,env(safe-area-inset-top))] sm:pt-3 ${look.header}`}
-      >
-        {step !== "main" && step !== "sending" && step !== "sent" ? (
-          <button
-            type="button"
-            onClick={() => dispatch({ type: "changeTopic" })}
-            aria-label="Back to topics"
-            className={`-ml-2 -mr-1 inline-flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-xl ${FOCUS_RING} ${PRESS} ${look.close}`}
-          >
-            <BackGlyph />
-          </button>
-        ) : null}
-        <MintyAvatar size={40} />
-        <div className="min-w-0 flex-1">
-          <h2 id={titleId} className={`text-base font-semibold leading-6 ${look.title}`}>
-            Talk to Minty
-          </h2>
-          <p className={`text-xs leading-4 ${look.subtitle}`}>
-            {state.main ?? "We reply by email"}
-          </p>
-        </div>
-        <button
-          type="button"
-          onClick={onClose}
-          aria-label="Close"
-          className={`-mr-2 inline-flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-xl ${FOCUS_RING} ${look.close}`}
-        >
-          <CloseGlyph />
-        </button>
-      </header>
-
-      {/* A new chat per main topic: keyed, so the conversation starts afresh. */}
+    <ContactWindow subtitle={state.main} look={look} rail={rail} side={side} onClose={onClose}>
       <div
-        key={state.main ?? "main"}
         ref={log}
         role="log"
         aria-live="polite"
@@ -420,6 +405,12 @@ export function ContactChat({
                     value={state.draft}
                     {...describe}
                     onChange={(e) => dispatch({ type: "type", draft: e.target.value })}
+                    onPaste={(e) => {
+                      const pasted = pastedFiles(e.clipboardData, files);
+                      if (pasted.length === 0) return;
+                      e.preventDefault();
+                      dispatch({ type: "addFiles", files: pasted });
+                    }}
                     onBlur={() => dispatch({ type: "leave" })}
                     className={`${inputClass} resize-none`}
                   />
@@ -505,12 +496,28 @@ export function ContactChat({
                   {files.map((f, i) => (
                     <li
                       key={`${i}-${f.name}`}
-                      className={`inline-flex h-11 max-w-full items-center gap-1.5 rounded-xl pl-3 text-sm ${look.review}`}
+                      className={`inline-flex h-11 max-w-full items-center rounded-xl text-sm ${look.review}`}
                     >
-                      <span className={`min-w-0 truncate ${look.title}`}>{f.name}</span>
-                      <span className={`shrink-0 text-xs ${look.counter}`}>
-                        {formatFileSize(f.size)}
-                      </span>
+                      {previewKind(f) ? (
+                        <button
+                          type="button"
+                          aria-label={`Preview ${f.name}`}
+                          onClick={() => openPeek(f)}
+                          className={`inline-flex h-11 min-w-0 cursor-pointer items-center gap-1.5 rounded-xl pl-3 pr-1.5 ${FOCUS_RING} ${look.close}`}
+                        >
+                          <span className={`min-w-0 truncate ${look.title}`}>{f.name}</span>
+                          <span className={`shrink-0 text-xs ${look.counter}`}>
+                            {formatFileSize(f.size)}
+                          </span>
+                        </button>
+                      ) : (
+                        <span className="inline-flex min-w-0 items-center gap-1.5 pl-3 pr-1.5">
+                          <span className={`min-w-0 truncate ${look.title}`}>{f.name}</span>
+                          <span className={`shrink-0 text-xs ${look.counter}`}>
+                            {formatFileSize(f.size)}
+                          </span>
+                        </span>
+                      )}
                       <button
                         type="button"
                         aria-label={`Remove ${f.name}`}
@@ -540,6 +547,7 @@ export function ContactChat({
           ) : null}
         </div>
       )}
-    </div>
+      {peek ? <AttachmentPeek file={peek.file} url={peek.url} onClose={closePeek} /> : null}
+    </ContactWindow>
   );
 }

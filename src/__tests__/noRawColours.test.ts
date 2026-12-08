@@ -10,9 +10,10 @@ const SRC = join(__dirname, "..");
 
 /**
  * The full-screen file viewer is dark in both themes on purpose (a photo or a PDF on black, its
- * controls in white) - the one place white and black are the design, not a leftover.
+ * controls in white) - the one place white and black are the design, not a leftover. The chat's
+ * own full-screen preview of an attached file draws the same frame.
  */
-const EXEMPT = new Set(["filePreview/FilePreview.tsx"]);
+const EXEMPT = new Set(["filePreview/FilePreview.tsx", "contact/AttachmentPeek.tsx"]);
 
 const RAW =
   /\b(?:bg|text|border|fill|stroke|outline|divide|from|to|via|placeholder|decoration|caret|accent)-(?:white|black)\b|\b(?:bg|text|border|ring|outline|fill|stroke)-(?:gray|slate|zinc|neutral|stone|red|rose|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink)-\d|-\[#[0-9a-f]{3,8}\]/i;

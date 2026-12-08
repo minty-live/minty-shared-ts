@@ -1,5 +1,5 @@
 // The "Talk to Minty" cat: its pop-up, the page's extra actions, and the scripted chat that ends in
-// the app's `send` - the main topics under Minty's greeting; Contact Support as a new chat asking
+// the app's `send` - opened straight on Contact Support (no main-topics page, user 2026-12-08), asking
 // name, email, company, topic (rows in the chat) and message, each checked as typed; then a
 // review where any answer can be edited before Send. Each app's own wiring - its fetch to Flask,
 // its toast - is tested in that app.
@@ -16,7 +16,6 @@ import {
   CONTACT_ASSETS,
   CONTACT_LOOK,
   ContactLauncher,
-  MAIN_TOPICS,
   MESSAGE_MAX,
   TOPICS,
   type ContactAction,
@@ -25,8 +24,20 @@ import {
   useContactActions,
 } from "../index";
 import { _resetContactActionsForTests } from "../actions";
+import { FAQ, FAQ_GROUPS, type FaqGroup } from "../../faq";
 import { TUCKED_KEY, _resetTuckedForTests } from "../tucked";
-import { PLACE_KEY, _resetPlaceForTests } from "../place";
+
+// jsdom has no canvas: the shared pdf.js viewer is stood in for, as each app's tests do
+vi.mock("../../filePreview/PdfPreview", () => ({
+  PdfJsCanvasPreview: ({ src, title }: { src: string; title: string }) => (
+    <div data-testid="pdf-viewer" data-src={src}>
+      {title}
+    </div>
+  ),
+}));
+
+/** The old "+" spot on minty-web's entity list, where the cat and its tab sit (owner, 2026-12-08). */
+const SPOT = "bottom-[max(1.5rem,env(safe-area-inset-bottom))] right-6 sm:right-8 lg:right-10";
 
 let host: FakeHost;
 let send: Mock<ContactLauncherProps["send"]>;
@@ -55,11 +66,8 @@ async function openChat() {
   return within(chat());
 }
 
-async function openSupport() {
-  const view = await openChat();
-  await userEvent.click(view.getByRole("button", { name: "Contact Support" }));
-  return view;
-}
+/** "Talk to Minty" opens straight on Contact Support (user, 2026-12-08). */
+const openSupport = openChat;
 
 /** Type `value` into the box labelled `label` and send it as the answer. */
 async function answer(view: View, label: string, value: string) {
@@ -97,7 +105,6 @@ beforeEach(() => {
   notify = vi.fn<ContactLauncherProps["notify"]>();
   _resetContactActionsForTests();
   _resetTuckedForTests();
-  _resetPlaceForTests();
   localStorage.clear();
   // the cat starts tucked (owner, 2026-11-11); these tests start from one brought out
   localStorage.setItem(TUCKED_KEY, "0");
@@ -173,6 +180,7 @@ describe("the cat", () => {
     expect(items.map((i) => i.textContent || i.getAttribute("aria-label"))).toEqual([
       "Create company",
       "Talk to Minty",
+      "FAQ",
       "Tuck Minty away",
     ]);
     expect(items[0]).toHaveFocus();
@@ -180,6 +188,8 @@ describe("the cat", () => {
     expect(items[1]).toHaveFocus();
     await userEvent.keyboard("{ArrowDown}");
     expect(items[2]).toHaveFocus();
+    await userEvent.keyboard("{ArrowDown}");
+    expect(items[3]).toHaveFocus();
     await userEvent.keyboard("{ArrowDown}");
     expect(items[0]).toHaveFocus();
 
@@ -224,7 +234,7 @@ describe("tucking the cat away", () => {
     expect(room.parentElement).toBe(document.body);
     expect(room).toHaveAttribute("aria-hidden", "true");
     expect(room.className).toContain(
-      "h-[calc(6rem_+_max(1rem,env(safe-area-inset-bottom))_+_0.5rem)]",
+      "h-[calc(6rem_+_max(1.5rem,env(safe-area-inset-bottom))_+_0.5rem)]",
     );
     expect(room.className).toContain("sm:h-[calc(7rem_+_");
   });
@@ -261,7 +271,7 @@ describe("tucking the cat away", () => {
     expect(clearance()).toBeNull();
   });
 
-  it("tucks away to a tab on the edge, focused, with a smaller room - and the tab brings it back", async () => {
+  it("tucks away to a round tab on the cat's own spot, focused, with a smaller room - and the tab brings it back", async () => {
     show();
     await tuckAway();
     const edge = await tab();
@@ -271,7 +281,10 @@ describe("tucking the cat away", () => {
     // drawn whole inside the tab, never pushed past the screen's edge: its "?" sits at the right
     expect(edge.querySelector("img")!.getAttribute("class")).not.toMatch(/translate-x/);
     expect(screen.queryByRole("button", { name: "Talk to Minty" })).toBeNull();
-    expect(edge.className).toContain("right-0");
+    // on the old "+" spot, never on the screen's edge (owner, 2026-12-08)
+    expect(edge.className).toContain(SPOT);
+    expect(edge.className).toContain("rounded-full");
+    expect(edge.className).not.toMatch(/(^|\s)right-0(\s|$)|rounded-l-2xl|border-r-0/);
     await waitFor(() => expect(clearance()!.className).toContain("h-[calc(3.5rem_+_"));
     expect(localStorage.getItem(TUCKED_KEY)).toBe("1");
 
@@ -351,85 +364,62 @@ describe("tucking the cat away", () => {
         <ContactLauncher send={send} notify={notify} />
       </SidebarProvider>,
     );
-    expect((await tab()).className).toContain("xl:right-[280px]");
+    expect((await tab()).className).toContain("xl:right-[calc(280px+2.5rem)]");
   });
 });
 
-describe("moving the cat", () => {
+describe("the cat's place (owner, 2026-12-08)", () => {
   /** The fixed box that holds the cat (its pop-up opens out of it). */
   const box = async () => (await cat()).parentElement!;
 
-  /** jsdom lays nothing out: the 112px cat on its resting spot at the bottom right. */
-  async function restingBox() {
-    const w = window.innerWidth;
-    const h = window.innerHeight;
-    const top = h - 16 - 112;
-    (await box()).getBoundingClientRect = () =>
-      ({ left: w - 136, top, width: 112, height: 112, right: w - 24, bottom: h - 16 }) as DOMRect;
-    return { w, h, top };
-  }
+  it("sits on the spot the entity list's old + held, at the screen's bottom right", async () => {
+    show();
+    const held = await box();
+    expect(held.className).toContain(SPOT);
+    expect(held.getAttribute("style")).toBeNull();
+  });
 
-  it("is dragged anywhere and stays exactly where it is let go, remembered; the click after is not a tap", async () => {
+  it("sits beside the 280px rail when the sidebar has one", async () => {
+    render(
+      <SidebarProvider look="v2" rail>
+        <ContactLauncher send={send} notify={notify} />
+      </SidebarProvider>,
+    );
+    expect((await box()).className).toContain("xl:right-[calc(280px+2.5rem)]");
+  });
+
+  it("cannot be dragged: a press that moves leaves it where it is, remembers nothing, and still opens the pop-up", async () => {
     show();
     const button = await cat();
-    const { w, top } = await restingBox();
-    // grabbed by its middle, let go with its middle at (300, 200)
-    fireEvent.pointerDown(button, { button: 0, pointerId: 1, clientX: w - 80, clientY: top + 56 });
-    fireEvent.pointerMove(button, { pointerId: 1, clientX: w - 90, clientY: top + 40 });
-    expect((await box()).style.left).not.toBe("");
+    expect(button.className).not.toMatch(/touch-none|cursor-grabbing/);
+    fireEvent.pointerDown(button, { button: 0, pointerId: 1, clientX: 900, clientY: 700 });
     fireEvent.pointerMove(button, { pointerId: 1, clientX: 300, clientY: 200 });
     fireEvent.pointerUp(button, { pointerId: 1, clientX: 300, clientY: 200 });
-    fireEvent.click(button);
-
-    expect(screen.queryByRole("menu")).toBeNull();
-    // its box's top-left at (244, 144): no snapping to a side or to the bottom
-    const place = { right: w - (244 + 112), bottom: window.innerHeight - (144 + 112) };
-    expect(JSON.parse(localStorage.getItem(PLACE_KEY)!)).toEqual(place);
-    const style = (await box()).style;
-    expect(style.right).toContain(`${place.right}px`);
-    expect(style.bottom).toContain(`${place.bottom}px`);
-    // kept on screen however small the window gets
-    expect(style.right).toContain("clamp(0px");
-    // off its resting spot it leaves no room at the end of the page
-    expect(document.body.querySelector("[data-minty-cat-clearance]")).toBeNull();
-  });
-
-  it("still opens its pop-up on a tap that barely moves", async () => {
-    show();
-    const button = await cat();
-    fireEvent.pointerDown(button, { button: 0, pointerId: 1, clientX: 900, clientY: 700 });
-    fireEvent.pointerMove(button, { pointerId: 1, clientX: 902, clientY: 701 });
-    fireEvent.pointerUp(button, { pointerId: 1, clientX: 902, clientY: 701 });
+    expect((await box()).getAttribute("style")).toBeNull();
     await userEvent.click(button);
     expect(screen.getByRole("menu")).toBeInTheDocument();
-    expect(localStorage.getItem(PLACE_KEY)).toBeNull();
+    expect(localStorage.getItem("minty-cat-place")).toBeNull();
   });
 
-  it("offers no Move line - it is moved by dragging", async () => {
+  it("ignores a place an older version remembered: the spot, the pop-up and chat on the right", async () => {
+    localStorage.setItem("minty-cat-place", JSON.stringify({ right: 900, bottom: 200 }));
+    show();
+    expect((await box()).className).toContain(SPOT);
+    await userEvent.click(await cat());
+    expect(screen.getByRole("menu").className).toContain("right-0");
+    await userEvent.click(screen.getByRole("menuitem", { name: "Talk to Minty" }));
+    expect(chat().className).toContain("sm:right-6");
+    await userEvent.keyboard("{Escape}");
+    await tuckAway();
+    const tabbed = await screen.findByRole("button", { name: "Bring Minty back" });
+    expect(tabbed.className).toContain(SPOT);
+    expect(tabbed.getAttribute("style")).toBeNull();
+  });
+
+  it("offers no Move line", async () => {
     show();
     await userEvent.click(await cat());
     expect(screen.queryByRole("menuitem", { name: /Move Minty/ })).toBeNull();
-  });
-
-  it("put on the left half, opens its pop-up and chat on the left and tucks to the left edge", async () => {
-    localStorage.setItem(
-      PLACE_KEY,
-      JSON.stringify({ right: window.innerWidth - 150, bottom: 200 }),
-    );
-    show();
-    await userEvent.click(await cat());
-    expect(screen.getByRole("menu").className).toContain("left-0");
-    await userEvent.click(screen.getByRole("menuitem", { name: "Talk to Minty" }));
-    expect(chat().className).toContain("sm:left-6");
-    await userEvent.keyboard("{Escape}");
-
-    await tuckAway();
-    const edge = await screen.findByRole("button", { name: "Bring Minty back" });
-    expect(edge.className).toContain("left-0");
-    expect(edge.className).toContain("rounded-r-2xl");
-    // on the left edge the picture as drawn: its "?" already faces the page
-    expect(edge.querySelector("img")).toHaveAttribute("src", "/contact/minty-tab.webp");
-    expect(edge.style.bottom).toContain("200px");
   });
 });
 
@@ -456,7 +446,7 @@ describe("a page's own lines", () => {
     expect(create).toHaveAttribute("href", "/entity/create");
     expect(
       screen.getAllByRole("menuitem").map((i) => i.textContent || i.getAttribute("aria-label")),
-    ).toEqual(["Create company", "Talk to Minty", "Tuck Minty away"]);
+    ).toEqual(["Create company", "Talk to Minty", "FAQ", "Tuck Minty away"]);
 
     view.rerender(
       <SidebarProvider look="classic">
@@ -472,16 +462,15 @@ describe("the chat", () => {
     show();
   });
 
-  it("lists the main topics as rows right under Minty's greeting, the first one focused", async () => {
+  it("opens straight on Contact Support - no main topics, no way back to them (user, 2026-12-08)", async () => {
     const view = await openChat();
     const log = view.getByRole("log");
     expect(log).toHaveAttribute("aria-live", "polite");
-    const greeting = within(log).getByText("Hi Olive! What can I help you with?");
-    const group = within(log).getByRole("group", { name: "Main topics" });
-    expect(greeting.nextElementSibling).toBe(group);
-    const rows = within(group).getAllByRole("button");
-    expect(rows.map((r) => r.textContent?.replace("›", "").trim())).toEqual([...MAIN_TOPICS]);
-    expect(rows[0]).toHaveFocus();
+    expect(
+      within(log).getByText("Hi Olive! I'll take a few details so the team can reply."),
+    ).toBeInTheDocument();
+    expect(view.queryByRole("group", { name: "Main topics" })).toBeNull();
+    expect(view.queryByRole("button", { name: "Contact Support" })).toBeNull();
     expect(view.queryByRole("button", { name: "Back to topics" })).toBeNull();
   });
 
@@ -493,17 +482,13 @@ describe("the chat", () => {
     expect([...CONTACT_ASSETS]).toContain("/contact/minty-support.webp");
   });
 
-  it("opens Contact Support as a new chat that asks for the name first", async () => {
+  it("asks for the name first", async () => {
     const view = await openSupport();
-    expect(view.queryByText("Hi Olive! What can I help you with?")).toBeNull();
     expect(view.getByText("Contact Support", { selector: "header p" })).toBeInTheDocument();
     expect(view.getByText("First, what's your name?")).toBeInTheDocument();
     expect(view.getByLabelText("Your name")).toHaveFocus();
     // the app knows the name: one tap answers it
     expect(view.getByRole("button", { name: "Olive Vine" })).toBeInTheDocument();
-    // the back arrow sits in the header, before Minty's avatar
-    const back = view.getByRole("button", { name: "Back to topics" });
-    expect(back.closest("header")).not.toBeNull();
   });
 
   it("asks name, email, company, topic and message in turn, then reviews and sends them", async () => {
@@ -652,18 +637,30 @@ describe("the chat", () => {
     expect(send.mock.calls[0][0]).not.toHaveProperty("entity");
   });
 
-  it("the header's back arrow goes back to the main topics, and Contact Support picks up the answers again", async () => {
+  it("offers Change topic under the message question, back to the topics with the message and files kept (user, 2026-12-08)", async () => {
     const view = await openSupport();
     await answer(view, "Your name", "Olive Vine");
-    await userEvent.type(view.getByLabelText("Your email"), "half@");
+    await answer(view, "Your email", "olive@test.com");
+    await answer(view, "Your company", "Olive Tree Cafe");
+    expect(view.queryByRole("button", { name: "Change topic" })).toBeNull();
+    await userEvent.click(view.getByRole("button", { name: "Technical issue" }));
+    await userEvent.type(view.getByLabelText("Your message"), "Half a thought");
+    fireEvent.change(chat().querySelector<HTMLInputElement>('input[type="file"]')!, {
+      target: { files: [new File(["x"], "error.png", { type: "image/png" })] },
+    });
 
-    await userEvent.click(view.getByRole("button", { name: "Back to topics" }));
-    const main = within(view.getByRole("group", { name: "Main topics" })).getAllByRole("button");
-    expect(main[0]).toHaveFocus();
-    expect(view.getByText("Hi Olive! What can I help you with?")).toBeInTheDocument();
+    await userEvent.click(view.getByRole("button", { name: "Change topic" }));
+    expect(view.getByText("What do you need help with?")).toBeInTheDocument();
+    expect(view.getByRole("button", { name: "Getting started" })).toHaveFocus();
+    expect(view.getByRole("button", { name: "Technical issue" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    await userEvent.click(view.getByRole("button", { name: "Billing & pricing" }));
 
-    await userEvent.click(main[0]);
-    expect(view.getByLabelText("Your name")).toHaveValue("Olive Vine");
+    expect(view.getByLabelText("Your message")).toHaveValue("Half a thought");
+    expect(view.getByRole("list", { name: "Attached files" })).toHaveTextContent("error.png");
+    expect(within(view.getByRole("log")).getByText("Billing & pricing")).toBeInTheDocument();
   });
 
   it("starts over in place after a send, with Ask something else", async () => {
@@ -672,8 +669,7 @@ describe("the chat", () => {
     await userEvent.click(view.getByRole("button", { name: "Send" }));
     await userEvent.click(await view.findByRole("button", { name: "Ask something else" }));
     expect(view.queryByText("First question")).toBeNull();
-    const main = within(view.getByRole("group", { name: "Main topics" })).getAllByRole("button");
-    expect(main[0]).toHaveFocus();
+    expect(view.getByLabelText("Your name")).toHaveFocus();
   });
 
   it("shows a refusal as Minty's line with Try again - the answers still editable - and sends again", async () => {
@@ -728,7 +724,7 @@ describe("the chat", () => {
 
     view = await openChat();
     expect(view.queryByText("Keep me")).toBeNull();
-    expect(view.getByRole("group", { name: "Main topics" })).toBeInTheDocument();
+    expect(view.getByText("First, what's your name?")).toBeInTheDocument();
   });
 
   it("moves, unless motion is reduced: the window rises, lines pop in, the cat hops when sent", async () => {
@@ -743,6 +739,77 @@ describe("the chat", () => {
     await view.findByText(/Sent!/);
     const hop = (await cat()).querySelector("span")!;
     expect(hop).toHaveClass("animate-minty-hop", "motion-reduce:animate-none");
+  });
+});
+
+describe("the FAQ (user, 2026-12-08)", () => {
+  const groupsIn = (view: View) =>
+    view.getAllByRole("heading", { level: 3 }).map((h: HTMLElement) => h.textContent);
+  const questionsOf = (group: FaqGroup) =>
+    FAQ.filter((item) => item.group === group).map((item) => item.question);
+
+  async function openFaq() {
+    await userEvent.click(await cat());
+    await userEvent.click(screen.getByRole("menuitem", { name: "FAQ" }));
+    return within(screen.getByRole("dialog", { name: "Talk to Minty" }));
+  }
+
+  it("is the line after Talk to Minty in the pop-up", async () => {
+    show();
+    await userEvent.click(await cat());
+    const lines = screen
+      .getAllByRole("menuitem")
+      .map((item) => item.textContent)
+      .filter(Boolean);
+    expect(lines.slice(-2)).toEqual(["Talk to Minty", "FAQ"]);
+  });
+
+  it("opens in Minty's window, grouped, the first question focused", async () => {
+    show();
+    const view = await openFaq();
+    expect(view.getByText("FAQ", { selector: "header p" })).toBeInTheDocument();
+    expect(groupsIn(view)).toEqual(FAQ_GROUPS.map((g) => g.title));
+    const first = view.getByRole("button", { name: questionsOf(FAQ_GROUPS[0].id)[0] });
+    expect(first).toHaveFocus();
+    expect(first).toHaveAttribute("aria-expanded", "false");
+  });
+
+  it("opens one answer at a time", async () => {
+    show();
+    const view = await openFaq();
+    const [a, b] = FAQ.slice(0, 2);
+    const qa = view.getByRole("button", { name: a.question });
+    const qb = view.getByRole("button", { name: b.question });
+    await userEvent.click(qa);
+    expect(qa).toHaveAttribute("aria-expanded", "true");
+    const answer = document.getElementById(qa.getAttribute("aria-controls")!)!;
+    const firstText = a.body[0];
+    if (firstText.type === "p") expect(answer).toHaveTextContent(firstText.text);
+    await userEvent.click(qb);
+    expect(qa).toHaveAttribute("aria-expanded", "false");
+    expect(qb).toHaveAttribute("aria-expanded", "true");
+    await userEvent.click(qb);
+    expect(qb).toHaveAttribute("aria-expanded", "false");
+  });
+
+  it("puts the app's own group first: Payment Request in Payment Request", async () => {
+    host = installFakeHost({ app: "minty-payment-request-web" });
+    host.setToken("t1");
+    show();
+    const view = await openFaq();
+    expect(groupsIn(view)[0]).toBe(FAQ_GROUPS.find((g) => g.id === "payment-request")!.title);
+  });
+
+  it("switches to the chat from Still need help, and Escape closes onto the cat", async () => {
+    show();
+    const view = await openFaq();
+    expect(view.getByText("Still need help?")).toBeInTheDocument();
+    await userEvent.click(view.getByRole("button", { name: "Talk to Minty" }));
+    const support = within(chat());
+    expect(support.getByText("First, what's your name?")).toBeInTheDocument();
+    await userEvent.keyboard("{Escape}");
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(await cat()).toHaveFocus();
   });
 });
 
@@ -808,6 +875,139 @@ describe("attaching files (user, 2026-12-04)", () => {
     ]);
   });
 
+  describe("previewing an attached file (user, 2026-12-08)", () => {
+    let made: string[];
+    let revoked: string[];
+    beforeEach(() => {
+      made = [];
+      revoked = [];
+      Object.defineProperty(URL, "createObjectURL", {
+        configurable: true,
+        value: (f: File) => {
+          const url = `blob:test/${f.name}/${made.length}`;
+          made.push(url);
+          return url;
+        },
+      });
+      Object.defineProperty(URL, "revokeObjectURL", {
+        configurable: true,
+        value: (url: string) => revoked.push(url),
+      });
+    });
+    const preview = () => screen.getByRole("dialog", { name: /^Preview of / });
+
+    it("opens a full-screen preview of a photo from its chip, and Close gives the focus back to the chip", async () => {
+      const view = await toMessage();
+      attach([file("error.png", 143 * 1024, "image/png")]);
+      const chip = view.getByRole("button", { name: "Preview error.png" });
+      await userEvent.click(chip);
+
+      expect(preview()).toHaveAttribute("aria-modal", "true");
+      const img = within(preview()).getByRole("img", { name: "error.png" });
+      expect(img).toHaveAttribute("src", made[0]);
+      expect(within(preview()).getByText("143.0 KB")).toBeInTheDocument();
+      const close = within(preview()).getByRole("button", { name: "Close preview" });
+      expect(close).toHaveFocus();
+
+      await userEvent.click(close);
+      expect(screen.queryByRole("dialog", { name: /^Preview of / })).toBeNull();
+      expect(revoked).toEqual(made);
+      expect(chip).toHaveFocus();
+      // the chat and its file are untouched
+      expect(chat()).toBeInTheDocument();
+      expect(attached(view)).toHaveLength(1);
+    });
+
+    it("closes on Escape without closing the chat", async () => {
+      const view = await toMessage();
+      attach([file("error.png", 2048, "image/png")]);
+      await userEvent.click(view.getByRole("button", { name: "Preview error.png" }));
+      await userEvent.keyboard("{Escape}");
+      expect(screen.queryByRole("dialog", { name: /^Preview of / })).toBeNull();
+      expect(chat()).toBeInTheDocument();
+    });
+
+    it("draws a photo picked with no type by its name, and a PDF through the shared pdf.js viewer", async () => {
+      const view = await toMessage();
+      attach([file("scan.JPG", 2048), file("report.pdf", 3 * 1024 * 1024)]);
+      await userEvent.click(view.getByRole("button", { name: "Preview scan.JPG" }));
+      expect(within(preview()).getByRole("img", { name: "scan.JPG" })).toBeInTheDocument();
+      await userEvent.keyboard("{Escape}");
+
+      await userEvent.click(view.getByRole("button", { name: "Preview report.pdf" }));
+      expect(within(preview()).queryByRole("img")).toBeNull();
+      const pdf = await within(preview()).findByTestId("pdf-viewer");
+      expect(pdf).toHaveAttribute("data-src", made[1]);
+      expect(pdf).toHaveTextContent("report.pdf");
+    });
+
+    it("keeps a spreadsheet, CSV or Word file attachment only - no preview on its chip", async () => {
+      const view = await toMessage();
+      attach([file("export.xlsx"), file("list.csv"), file("letter.docx")]);
+      expect(attached(view)).toHaveLength(3);
+      expect(view.queryByRole("button", { name: /^Preview / })).toBeNull();
+      expect(view.getByRole("button", { name: "Remove export.xlsx" })).toBeInTheDocument();
+    });
+
+    it("says so when the browser cannot draw the photo (an iPhone HEIC outside Safari)", async () => {
+      const view = await toMessage();
+      attach([file("IMG_0001.HEIC", 2048)]);
+      await userEvent.click(view.getByRole("button", { name: "Preview IMG_0001.HEIC" }));
+      fireEvent.error(within(preview()).getByRole("img", { name: "IMG_0001.HEIC" }));
+      expect(
+        within(preview()).getByText("This photo can't be shown here. It will still be sent."),
+      ).toBeInTheDocument();
+    });
+
+    it("keeps Remove as its own control on the chip", async () => {
+      const view = await toMessage();
+      attach([file("a.png", 2048, "image/png")]);
+      await userEvent.click(view.getByRole("button", { name: "Remove a.png" }));
+      expect(screen.queryByRole("dialog", { name: /^Preview of / })).toBeNull();
+      expect(view.queryByRole("list", { name: "Attached files" })).toBeNull();
+    });
+  });
+
+  describe("pasting a screenshot into the message box (user, 2026-12-08)", () => {
+    const paste = (files: File[], text = "") =>
+      fireEvent.paste(chat().querySelector("textarea")!, {
+        clipboardData: { files, getData: (t: string) => (t === "text/plain" ? text : "") },
+      });
+
+    it("attaches it as a numbered 'Pasted image', after the files already there", async () => {
+      const view = await toMessage();
+      attach([file("error.png")]);
+      paste([file("image.png", 2048, "image/png")]);
+      paste([file("image.png", 4096, "image/png")]);
+      expect(attached(view)).toEqual([
+        expect.stringContaining("error.png"),
+        expect.stringContaining("Pasted image 1.png"),
+        expect.stringContaining("Pasted image 2.png"),
+      ]);
+      expect(view.getByRole("button", { name: "Preview Pasted image 2.png" })).toBeInTheDocument();
+      // numbered on from the highest, so a removed one is never named twice
+      await userEvent.click(view.getByRole("button", { name: "Remove Pasted image 1.png" }));
+      paste([file("image.png", 2048, "image/png")]);
+      expect(attached(view)[2]).toContain("Pasted image 3.png");
+    });
+
+    it("keeps the limits of a pick", async () => {
+      const view = await toMessage();
+      // a real 11 MB file: the pasted one is renamed, which copies its bytes, not a faked size
+      paste([new File([new Uint8Array(11 * 1024 * 1024)], "image.png", { type: "image/png" })]);
+      expect(
+        view.getByText("These files are over 10 MB together. Remove one or attach smaller files."),
+      ).toBeInTheDocument();
+      expect(view.queryByRole("list", { name: "Attached files" })).toBeNull();
+    });
+
+    it("leaves a paste that carries text to the box (cells copied with a picture of themselves)", async () => {
+      const view = await toMessage();
+      paste([file("image.png", 2048, "image/png")], "A1	B1");
+      expect(view.queryByRole("list", { name: "Attached files" })).toBeNull();
+    });
+  });
+
   it("refuses a pick past five files, past 10 MB together, of another kind, or empty - keeping what was there", async () => {
     const view = await toMessage();
     attach([file("a.png")]);
@@ -869,7 +1069,6 @@ describe("attaching files (user, 2026-12-04)", () => {
     await userEvent.click(await view.findByRole("button", { name: "Ask something else" }));
 
     view = within(chat());
-    await userEvent.click(view.getByRole("button", { name: "Contact Support" }));
     await answer(view, "Your name", "Olive Vine");
     await answer(view, "Your email", "olive@test.com");
     await answer(view, "Your company", "Olive Tree Cafe");
@@ -928,7 +1127,7 @@ describe("without the viewer's email", () => {
     expect(view.queryByRole("button", { name: /@/ })).toBeNull();
   });
 
-  it("asks the app's loadEmail once Contact Support opens - never before - and offers its answer", async () => {
+  it("asks the app's loadEmail once the chat opens - never before - and offers its answer", async () => {
     _setViewerLoaderForTests(() => Promise.resolve({ name: "Olive Vine", initials: "OV" }));
     const loadEmail = vi.fn(() => Promise.resolve("olive@wizard.test"));
     render(
@@ -936,16 +1135,16 @@ describe("without the viewer's email", () => {
         <ContactLauncher send={send} notify={notify} loadEmail={loadEmail} />
       </SidebarProvider>,
     );
-    const view = await openChat();
+    await cat();
     expect(loadEmail).not.toHaveBeenCalled();
 
-    await userEvent.click(view.getByRole("button", { name: "Contact Support" }));
+    let view = await openChat();
     await answer(view, "Your name", "Olive Vine");
     expect(await view.findByRole("button", { name: "olive@wizard.test" })).toBeInTheDocument();
 
-    // once a page: a second Contact Support asks nothing new
-    await userEvent.click(view.getByRole("button", { name: "Back to topics" }));
-    await userEvent.click(view.getByRole("button", { name: "Contact Support" }));
+    // once a page: opening the chat again asks nothing new
+    await userEvent.keyboard("{Escape}");
+    view = await openChat();
     expect(loadEmail).toHaveBeenCalledTimes(1);
   });
 

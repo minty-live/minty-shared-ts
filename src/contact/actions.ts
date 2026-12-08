@@ -13,7 +13,7 @@ import { useEffect, useSyncExternalStore } from "react";
 export type ContactAction = {
   id: string;
   label: string;
-  icon?: "add" | "chat";
+  icon?: "add" | "chat" | "faq";
 } & ({ href: string; onSelect?: never } | { onSelect: () => void; href?: never });
 
 const registered = new Map<symbol, ContactAction[]>();

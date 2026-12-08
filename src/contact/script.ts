@@ -3,24 +3,26 @@
  * window only draws what the state says - and a chat bot can later replace this file without
  * touching the window.
  *
- *   main --(Contact Support: a new chat)--> name -> email -> company -> topic -> message
+ *   name -> email -> company -> topic -> message
  *        -> review --(Send)--> sending -> sent | failed -> (Try again) sending
  *
  * Files (user, 2026-12-04) ride with the message: picked on its question (`addFiles` /
  * `removeFile`), shown under it and in the review, whose Edit goes back to the message.
  *
- * The owner's shape (2026-11-05): "Talk to Minty" opens on the main topics, listed under Minty's
- * greeting; picking one opens a new chat in it. Contact Support asks one thing at a time - name,
+ * The owner's shape (2026-11-05): Contact Support asks one thing at a time - name,
  * email, company, then what they need help with (the topics, as rows in the chat) and the
  * message - each checked as it is typed. At the end, a review of every answer: each can be edited
  * (back to that one question, then straight back to the review) before Send.
  *
- * "Back to topics" (the header's back arrow) goes back to the main topics from anywhere before the send, keeping the answers
- * (they come back as each question's starting text); "Ask something else" starts over after it.
+ * "Talk to Minty" opens straight on Contact Support (user, 2026-12-08: no main-topics page while it
+ * is the only one), so there is no way back to topics; "Ask something else" starts over after a send.
+ * "Change topic" under the message question (user, 2026-12-08) asks the topic again, the message
+ * typed so far and the files kept, then comes back to the message.
  */
 
 import {
   CONTACT_FIELDS,
+  MAIN_TOPICS,
   fieldProblem,
   filesProblem,
   type ContactField,
@@ -28,7 +30,7 @@ import {
   type Topic,
 } from "./rules";
 
-export type ChatStep = "main" | ContactField | "review" | "sending" | "sent" | "failed";
+export type ChatStep = ContactField | "review" | "sending" | "sent" | "failed";
 
 export type Answers = {
   name: string;
@@ -42,8 +44,8 @@ export type Answers = {
 
 export type ChatState = {
   step: ChatStep;
-  /** The main topic of this chat, or null on the main topics. */
-  main: MainTopic | null;
+  /** The main topic of this chat: Contact Support, the only one until the bot. */
+  main: MainTopic;
   answers: Answers;
   /** What the composer holds for the question being asked. */
   draft: string;
@@ -62,7 +64,6 @@ export type ChatState = {
 };
 
 export type ChatEvent =
-  | { type: "pickMain"; main: MainTopic }
   | { type: "type"; draft: string }
   | { type: "leave" }
   /** Answer the question being asked: the draft, or `value` (a suggestion chip). */
@@ -71,6 +72,7 @@ export type ChatEvent =
   | { type: "addFiles"; files: File[] }
   | { type: "removeFile"; index: number }
   | { type: "editField"; field: ContactField }
+  /** From the message question: ask the topic again, keeping what is typed. */
   | { type: "changeTopic" }
   | { type: "send" }
   | { type: "sent"; replyTo: string | null }
@@ -80,8 +82,8 @@ export type ChatEvent =
 const EMPTY: Answers = { name: "", email: "", company: "", topic: null, message: "", files: [] };
 
 export const START: ChatState = {
-  step: "main",
-  main: null,
+  step: "name",
+  main: MAIN_TOPICS[0],
   answers: EMPTY,
   draft: "",
   editing: false,
@@ -110,8 +112,6 @@ function next(state: ChatState, field: ContactField): ChatState {
 
 export function chatReducer(state: ChatState, event: ChatEvent): ChatState {
   switch (event.type) {
-    case "pickMain":
-      return state.step === "main" ? ask({ ...state, main: event.main }, "name") : state;
     case "type":
       return { ...state, draft: event.draft };
     case "leave":
@@ -147,14 +147,14 @@ export function chatReducer(state: ChatState, event: ChatEvent): ChatState {
             filesError: null,
           }
         : state;
+    case "changeTopic":
+      return state.step === "message" && !state.editing
+        ? ask({ ...state, answers: { ...state.answers, message: state.draft } }, "topic")
+        : state;
     case "editField":
       return state.step === "review" || state.step === "failed"
         ? ask(state, event.field, true)
         : state;
-    case "changeTopic":
-      return state.step === "main" || state.step === "sending" || state.step === "sent"
-        ? state
-        : { ...state, step: "main", main: null, editing: false, refused: false, error: null };
     case "send":
       return state.step === "review" || state.step === "failed"
         ? { ...state, step: "sending", error: null }

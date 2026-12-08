@@ -17,12 +17,15 @@
  * pager), so it now leaves room for itself on a page that scrolls - an empty block its height at
  * the end, so whatever ends in the bottom-right corner can scroll up clear of it - and the pop-up's close
  * (x, "Tuck Minty away") leaves only a tab on the screen's edge, remembered in this browser
- * (`./tucked.ts`) until the tab is tapped. Escape still only closes the pop-up. The cat can also be
- * dragged anywhere on the screen and stays exactly where it is let go (`./place.ts`); a tap still
- * opens the pop-up.
+ * (`./tucked.ts`) until the tab is tapped. Escape still only closes the pop-up.
  *
  * v0.18 (owner, 2026-11-11): the cat starts tucked - a browser that has never brought it out sees
  * only the tab - and bringing it back opens its pop-up at once, the first line focused.
+ *
+ * v0.56 (owner, 2026-12-08): the cat no longer moves - dragging (v0.15) is gone, and a place an
+ * older version remembered is ignored - and the cat and its tab both sit on `SPOT`, where
+ * minty-web's entity list held its floating "+" (that list's "Create company" is now a button above
+ * its search). The tab is a round button on that spot, no longer cut against the screen's edge.
  */
 
 import {
@@ -33,9 +36,7 @@ import {
   useRef,
   useState,
   useSyncExternalStore,
-  type CSSProperties,
   type KeyboardEvent,
-  type PointerEvent,
 } from "react";
 import { createPortal } from "react-dom";
 
@@ -45,14 +46,14 @@ import { DraftRestore } from "../ui/DraftRestore";
 import { useViewer } from "../lib/viewer";
 import { useLook, useSidebar } from "../sidebar/Sidebar";
 import { useRegisteredContactActions, type ContactAction } from "./actions";
-import { CAT_ANIMATED, CAT_STILL, CAT_TAB, CAT_TAB_RIGHT } from "./assets";
+import { CAT_ANIMATED, CAT_STILL, CAT_TAB_RIGHT } from "./assets";
 import { ContactChat } from "./ContactChat";
-import { AddGlyph, ChatGlyph, CloseGlyph } from "./glyphs";
+import { AddGlyph, ChatGlyph, CloseGlyph, FaqGlyph } from "./glyphs";
+import { FaqPanel } from "./FaqPanel";
 import { CONTACT_LOOK } from "./looks";
 import type { Topic } from "./rules";
 import { START, chatReducer, firstName } from "./script";
 import { roomHost, usePageNeedsRoom } from "./pageRoom";
-import { readPlace, readPlaceOnServer, setPlace, subscribePlace, type Place } from "./place";
 import { readTucked, readTuckedOnServer, setTucked, subscribeTucked } from "./tucked";
 
 /**
@@ -113,33 +114,20 @@ const SEND_FAILED = "We couldn't send your message just now. Try again in a mome
 const FOCUS_RING = "focus-visible:outline-2 focus-visible:outline-offset-2";
 
 /**
+ * Where the cat and its tab sit (owner, 2026-12-08): the spot minty-web's entity list held its
+ * floating "+" - 1.5rem over the bottom (clear of a phone's home bar), 1.5rem from the right,
+ * 2rem from `sm`, 2.5rem from `lg`; beside the 280px rail when the sidebar has one.
+ */
+const SPOT = "bottom-[max(1.5rem,env(safe-area-inset-bottom))] right-6 sm:right-8 lg:right-10";
+const SPOT_BESIDE_RAIL = "xl:right-[calc(280px+2.5rem)]";
+
+/**
  * The room the cat (or its tab) takes at the bottom of the screen, as a block at the end of the
  * page: its height, the gap under it, and 8px more. The cat is 96px, 112px from `sm`; the tab 56px.
  */
 const CAT_CLEARANCE =
-  "h-[calc(6rem_+_max(1rem,env(safe-area-inset-bottom))_+_0.5rem)] sm:h-[calc(7rem_+_max(1rem,env(safe-area-inset-bottom))_+_0.5rem)]";
-const TAB_CLEARANCE = "h-[calc(3.5rem_+_max(1rem,env(safe-area-inset-bottom))_+_0.5rem)]";
-
-/** A press that moves less than this is a tap, not a drag. */
-const DRAG_PX = 6;
-/** A dragged cat's spot, kept on screen however small the window gets (the cat is 7rem at most). */
-function spotOf(place: Place): CSSProperties {
-  return {
-    right: `clamp(0px, ${place.right}px, calc(100vw - 7rem))`,
-    bottom: `clamp(0px, ${place.bottom}px, calc(100dvh - 7rem))`,
-  };
-}
-
-type Drag = {
-  id: number;
-  px: number;
-  py: number;
-  ox: number;
-  oy: number;
-  w: number;
-  h: number;
-  moved: boolean;
-};
+  "h-[calc(6rem_+_max(1.5rem,env(safe-area-inset-bottom))_+_0.5rem)] sm:h-[calc(7rem_+_max(1.5rem,env(safe-area-inset-bottom))_+_0.5rem)]";
+const TAB_CLEARANCE = "h-[calc(3.5rem_+_max(1.5rem,env(safe-area-inset-bottom))_+_0.5rem)]";
 
 /** The refusal's own sentence, or ours when it has none. */
 function sentenceOf(err: unknown): string {
@@ -159,14 +147,10 @@ export function ContactLauncher({
   const look = CONTACT_LOOK[useLook()];
   const rail = useSidebar()?.rail ?? false;
   const [menuOpen, setMenuOpen] = useState(false);
-  const [chatOpen, setChatOpen] = useState(false);
+  // What Minty's window shows: the chat, the FAQ (user, 2026-12-08), or nothing.
+  const [panel, setPanel] = useState<"chat" | "faq" | null>(null);
+  const chatOpen = panel === "chat";
   const tucked = useSyncExternalStore(subscribeTucked, readTucked, readTuckedOnServer);
-  const place = useSyncExternalStore(subscribePlace, readPlace, readPlaceOnServer);
-  // While the cat is being dragged: where its box's top-left is, in the viewport.
-  const [dragAt, setDragAt] = useState<{ x: number; y: number } | null>(null);
-  const drag = useRef<Drag | null>(null);
-  // A drag ends in a click on the cat; this swallows that one click.
-  const justDragged = useRef(false);
   const [state, dispatch] = useReducer(chatReducer, START);
   // The message, kept in this browser 2 s after the last change (auto-save, 2026-11-20): per
   // person, not per company - one chat follows them through every company. Offered back when they
@@ -187,7 +171,7 @@ export function ContactLauncher({
     shape: 1,
     ready: state.step === "message",
     value: { message: typedMessage },
-    dirty: typedMessage.trim() !== "" && state.step !== "sent" && state.step !== "main",
+    dirty: typedMessage.trim() !== "" && state.step !== "sent",
   });
   // The still cat shows at once; the animated one (about half a megabyte) replaces it once the
   // browser has it, and every later page takes it from the cache.
@@ -202,7 +186,7 @@ export function ContactLauncher({
   }, []);
   const [loadedEmail, setLoadedEmail] = useState<string | null>(null);
   const emailAsked = useRef(false);
-  const wantsEmail = Boolean(state.main && loadEmail && viewer && !viewer.email);
+  const wantsEmail = Boolean(chatOpen && loadEmail && viewer && !viewer.email);
 
   // The email to offer, when the viewer has none: asked once a page, only once it is needed.
   useEffect(() => {
@@ -217,8 +201,7 @@ export function ContactLauncher({
   const cat = useRef<HTMLButtonElement>(null);
   const tab = useRef<HTMLButtonElement>(null);
   const room = useRef<HTMLDivElement>(null);
-  // Room only for the cat on its resting spot; one dragged elsewhere chose its own place.
-  const needsRoom = usePageNeedsRoom(!hidden && Boolean(viewer) && place === null, room);
+  const needsRoom = usePageNeedsRoom(!hidden && Boolean(viewer), room);
   const menu = useRef<HTMLDivElement>(null);
   const menuId = useId();
   // Set by a tuck or a bring-back, so focus follows to what is drawn in place of what was pressed.
@@ -250,7 +233,7 @@ export function ContactLauncher({
   };
 
   const closeChat = () => {
-    setChatOpen(false);
+    setPanel(null);
     if (state.step === "sent") dispatch({ type: "reset" });
     cat.current?.focus();
   };
@@ -308,70 +291,17 @@ export function ContactLauncher({
       id: "talk",
       label: "Talk to Minty",
       icon: "chat",
-      onSelect: () => setChatOpen(true),
+      onSelect: () => setPanel("chat"),
     },
+    { id: "faq", label: "FAQ", icon: "faq", onSelect: () => setPanel("faq") },
   ];
 
-  const corner = rail ? "right-4 sm:right-6 xl:right-[calc(280px+1.5rem)]" : "right-4 sm:right-6";
-  // A cat dragged onto the left half opens its pop-up, chat and tab on the left.
-  const left = place !== null && window.innerWidth - place.right - 56 < window.innerWidth / 2;
-  // Near the top of the screen the pop-up opens under the cat instead of over it.
-  const openBelow = window.innerHeight - (place?.bottom ?? 16) - 112 < 260;
-
-  const onPointerDown = (e: PointerEvent<HTMLButtonElement>) => {
-    if (e.button !== 0) return;
-    const box = e.currentTarget.parentElement!.getBoundingClientRect();
-    drag.current = {
-      id: e.pointerId,
-      px: e.clientX,
-      py: e.clientY,
-      ox: e.clientX - box.left,
-      oy: e.clientY - box.top,
-      w: box.width,
-      h: box.height,
-      moved: false,
-    };
-  };
-
-  const onPointerMove = (e: PointerEvent<HTMLButtonElement>) => {
-    const d = drag.current;
-    if (!d || d.id !== e.pointerId) return;
-    if (!d.moved) {
-      if (Math.hypot(e.clientX - d.px, e.clientY - d.py) < DRAG_PX) return;
-      d.moved = true;
-      e.currentTarget.setPointerCapture?.(e.pointerId);
-      setMenuOpen(false);
-    }
-    setDragAt({
-      x: Math.min(Math.max(e.clientX - d.ox, 0), window.innerWidth - d.w),
-      y: Math.min(Math.max(e.clientY - d.oy, 0), window.innerHeight - d.h),
-    });
-  };
-
-  const onPointerUp = (e: PointerEvent<HTMLButtonElement>) => {
-    const d = drag.current;
-    drag.current = null;
-    if (!d || d.id !== e.pointerId || !d.moved) return;
-    justDragged.current = true;
-    const x = Math.min(Math.max(e.clientX - d.ox, 0), window.innerWidth - d.w);
-    const y = Math.min(Math.max(e.clientY - d.oy, 0), window.innerHeight - d.h);
-    // exactly where it was let go - no snapping (owner, 2026-11-09)
-    setPlace({
-      right: Math.max(0, Math.round(window.innerWidth - (x + d.w))),
-      bottom: Math.max(0, Math.round(window.innerHeight - (y + d.h))),
-    });
-    setDragAt(null);
-  };
-
-  const onPointerCancel = () => {
-    drag.current = null;
-    setDragAt(null);
-  };
+  const spot = rail ? `${SPOT} ${SPOT_BESIDE_RAIL}` : SPOT;
 
   const tuck = (next: boolean) => {
     // brought back, the pop-up opens with it (owner, 2026-11-11) and takes the focus itself
     setMenuOpen(!next);
-    setChatOpen(false);
+    setPanel(null);
     if (state.step === "sent") dispatch({ type: "reset" });
     focusAfterTuck.current = next;
     setTucked(next);
@@ -402,17 +332,13 @@ export function ContactLauncher({
           aria-label="Bring Minty back"
           title="Bring Minty back"
           onClick={() => tuck(false)}
-          style={
-            place ? { bottom: `clamp(0px, ${place.bottom}px, calc(100dvh - 3.5rem))` } : undefined
-          }
-          className={`fixed z-[150] flex h-14 w-11 ${place ? "" : "bottom-[max(1rem,env(safe-area-inset-bottom))]"} cursor-pointer items-center overflow-hidden ${left ? "left-0 justify-center rounded-r-2xl border-l-0" : `${rail ? "right-0 xl:right-[280px]" : "right-0"} justify-center rounded-l-2xl border-r-0`} ${FOCUS_RING} ${look.tab}`}
+          className={`fixed z-[150] flex size-14 ${spot} cursor-pointer items-center justify-center overflow-hidden rounded-full ${FOCUS_RING} ${look.tab}`}
         >
-          {/* The thinking cat (owner, 2026-11-11), drawn whole inside the tab: shifted past the
-              screen's edge, the right-hand tab cut off its "?". Mirrored on the right edge (the
-              "?" kept upright), so the "?" faces the page on either side. */}
+          {/* The thinking cat (owner, 2026-11-11), drawn whole inside the round tab, mirrored so
+              its "?" (kept upright) faces the page. */}
           {/* eslint-disable-next-line @next/next/no-img-element -- a packaged component cannot use next/image's loader config */}
           <img
-            src={left ? CAT_TAB : CAT_TAB_RIGHT}
+            src={CAT_TAB_RIGHT}
             alt=""
             width={40}
             height={40}
@@ -427,10 +353,7 @@ export function ContactLauncher({
   return (
     <>
       {clearance}
-      <div
-        style={dragAt ? { left: dragAt.x, top: dragAt.y } : place ? spotOf(place) : undefined}
-        className={`fixed z-[150] ${dragAt || place ? "" : `bottom-[max(1rem,env(safe-area-inset-bottom))] ${corner}`}`}
-      >
+      <div className={`fixed z-[150] ${spot}`}>
         {menuOpen ? (
           <div
             ref={menu}
@@ -438,7 +361,7 @@ export function ContactLauncher({
             role="menu"
             aria-label="Minty"
             onKeyDown={onMenuKey}
-            className={`absolute w-[min(18rem,calc(100vw-2rem))] animate-minty-rise rounded-2xl p-2 motion-reduce:animate-none ${openBelow ? "top-[108px] sm:top-[124px]" : "bottom-[108px] sm:bottom-[124px]"} ${left ? `left-0 ${openBelow ? "origin-top-left" : "origin-bottom-left"}` : `right-0 ${openBelow ? "origin-top-right" : "origin-bottom-right"}`} ${look.popup}`}
+            className={`absolute w-[min(18rem,calc(100vw-2rem))] animate-minty-rise rounded-2xl p-2 motion-reduce:animate-none bottom-[108px] right-0 origin-bottom-right sm:bottom-[124px] ${look.popup}`}
           >
             <p className={`pb-1 pl-3 pr-11 pt-2 text-sm font-semibold ${look.popupGreeting}`}>
               Hi! How can I help?
@@ -448,7 +371,13 @@ export function ContactLauncher({
               const body = (
                 <>
                   <span className={look.popupIcon}>
-                    {line.icon === "add" ? <AddGlyph /> : <ChatGlyph />}
+                    {line.icon === "add" ? (
+                      <AddGlyph />
+                    ) : line.icon === "faq" ? (
+                      <FaqGlyph />
+                    ) : (
+                      <ChatGlyph />
+                    )}
                   </span>
                   {line.label}
                 </>
@@ -486,7 +415,7 @@ export function ContactLauncher({
             </button>
             <span
               aria-hidden="true"
-              className={`absolute size-3 ${openBelow ? "-top-1.5 rotate-[225deg]" : "-bottom-1.5 rotate-45"} ${left ? "left-[42px] sm:left-[50px]" : "right-[42px] sm:right-[50px]"} ${look.popupTail}`}
+              className={`absolute size-3 -bottom-1.5 right-[42px] rotate-45 sm:right-[50px] ${look.popupTail}`}
             />
           </div>
         ) : null}
@@ -497,22 +426,14 @@ export function ContactLauncher({
           aria-haspopup="menu"
           aria-expanded={menuOpen}
           aria-controls={menuOpen ? menuId : undefined}
-          onPointerDown={onPointerDown}
-          onPointerMove={onPointerMove}
-          onPointerUp={onPointerUp}
-          onPointerCancel={onPointerCancel}
           onClick={() => {
-            if (justDragged.current) {
-              justDragged.current = false;
-              return;
-            }
-            if (chatOpen) {
+            if (panel) {
               closeChat();
               return;
             }
             setMenuOpen((open) => !open);
           }}
-          className={`group flex size-24 touch-none items-center justify-center rounded-full bg-transparent transition-transform ${dragAt ? "cursor-grabbing" : "cursor-pointer"} duration-150 active:scale-90 motion-reduce:transition-none motion-reduce:active:scale-100 sm:size-28 ${FOCUS_RING} ${look.cat}`}
+          className={`group flex size-24 items-center justify-center rounded-full bg-transparent cursor-pointer transition-transform duration-150 active:scale-90 motion-reduce:transition-none motion-reduce:active:scale-100 sm:size-28 ${FOCUS_RING} ${look.cat}`}
         >
           {/* The owner's own waving cat (2026-11-05), no button behind it; the shadow follows
               its outline so it stays visible over a busy page. It squishes on a tap and hops
@@ -536,6 +457,15 @@ export function ContactLauncher({
           </span>
         </button>
       </div>
+      {panel === "faq" ? (
+        <FaqPanel
+          app={requireSidebarHost().app}
+          look={look}
+          rail={rail}
+          onClose={closeChat}
+          onTalk={() => setPanel("chat")}
+        />
+      ) : null}
       {chatOpen ? (
         <ContactChat
           state={state}
@@ -548,7 +478,6 @@ export function ContactLauncher({
           name={firstName(viewer.name)}
           look={look}
           rail={rail}
-          side={left ? "left" : "right"}
           onClose={closeChat}
           onSend={onSend}
           draftNotice={

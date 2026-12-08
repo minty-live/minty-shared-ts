@@ -38,6 +38,7 @@ per concern; each module's header comment and tests are the specification.
 | `./proxy`             | `toFlask` - the hand-over to Flask, a meta-refresh page on preview-set hosts                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
 | `./backLink`          | `goBack(fallback, { skip, leaveApp })`, `BackLink`, `stepsBack`, `isSkipped` - "Back" to the page the person came from: past the caller's `skip` pathnames and the one-time hand-off pages; out to another app only with `leaveApp`; else the fallback (v0.20, moved from minty-web)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
 | `./companyRef`        | also `companyPath`, `companyRefFromPath`, `addressCompanyRef` and the cross-app settings URLs                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| `./faq`               | (user, 2026-12-08) the one FAQ: `FAQ` (questions and answers as blocks - paragraphs, lists, the roles table), `FAQ_GROUPS` (the in-app groups) and `ROLES`. Plain data, no UI: the "Talk to Minty" FAQ and minty-www's /resources/faq both read it, so they never differ. One wording for both, so app copy rules apply (no "daily closing", money as "HKD 1,234.50") - `src/faq/__tests__/faq.test.ts` checks them                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
 | `./filePreview`       | (v0.37, the user 2026-11-24, moved from minty-payment-request-web) the one file preview: `PreviewBlock` (image, PDF, sandboxed HTML, or "Preview is not available"), the inline `FilePreviewPane` ("Document preview • 1.2 MB" + View full; v0.45, the owner 2026-12-02 "fixed outline like Xero": the file sits in a fixed frame - half the screen on a phone, `min(70dvh,640px)` from `sm` - and scrolls inside it, View full staying in the frame's corner, so a long PDF never stretches the form; `PreviewBlock layout="pane"` fits a photo or HTML page to it), `AttachmentFullScreenViewer` (dark, pinch zoom, capture-phase Escape, never a tab or a download), `usePinchZoom`, `resolvePreviewMime`, `fileIconInfo`, `formatFileSize`. The app first calls `registerFilePreviewHost({ iconClass, fetchBlob })` (its icon font class; its authenticated fetch of an API path to a `blob:` URL) - each app does it in its own `lib/filePreview.ts` and imports the preview from there. Needs `pdfjs-dist` (an optional peer) and `copyPdfjsAssets()` from `./next` in `next.config.ts` |
 | `./pdfPreview`        | (v0.37) `PdfJsCanvasPreview` - every page of a PDF drawn with pdf.js from the app's `/pdfjs` (password prompt, damaged-file sentences). Its own subpath so an app's tests can stub it (`vi.mock("@minty/shared/pdfPreview")`; jsdom has no canvas)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
 | `./heic`              | (v0.36, the user 2026-11-24) iPhone HEIC photos: `isHeic(type, name)`, `canDraw(url)`, `browserDrawsHeic(url)` - drawn as stored where the browser can (Safari 17+), else the app asks its API for `?as=jpeg`, made on the fly; found out from the photo, never the user agent                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
@@ -417,20 +418,26 @@ minty-web asks its own Terms gate again; every other app goes to `termsPanelUrl(
 
 The cat at the bottom right of every app (owner, 2026-11-05). A click opens a pop-up on the cat
 ("Hi! How can I help?") listing the page's `actions` - minty-web's entity list puts "Create
-company" there instead of its old floating + - and "Talk to Minty", which opens a scripted chat.
-It opens on the main topics as rows under Minty's greeting (`MAIN_TOPICS`: Contact Support,
-the only one until the bot); picking one opens a new chat in it. Contact Support asks one thing at
+company" there instead of its old floating + - then "Talk to Minty", which opens a scripted chat,
+and "FAQ" (user, 2026-12-08), which opens the questions and answers in the same window
+(`ContactWindow`, the frame both share; `FaqPanel`): grouped, the app's own group first, one answer
+open at a time, and "Still need help? Talk to Minty" switching to the chat. The text is
+`@minty/shared/faq`, the same list minty-www's /resources/faq shows.
+It opens straight on Contact Support (user, 2026-12-08: no main-topics page while `MAIN_TOPICS`
+holds only it, until the bot), greeting the viewer by name. Contact Support asks one thing at
 a time - name, email, company (the viewer's name and email, and the company it is in, are one-tap
 answers when the app knows them - `Viewer.email` is optional; an app that has none passes
-`loadEmail`, asked once a page and only when Contact Support opens),
+`loadEmail`, asked once a page and only when the chat opens),
 the topic (`TOPICS`, rows in the chat) and the message - each checked as it is typed, the email
 with Flask's rule (English only, an address and no markup). A paperclip beside the message box
 attaches files (v0.49, user 2026-12-04): optional, up to 5 (`FILES_MAX`), 10 MB together
 (`FILES_MAX_BYTES`), photos (JPEG, PNG, WebP, HEIC/HEIF), PDF, XLSX, XLS, CSV or DOCX
-(`FILE_EXTENSIONS`, `filesProblem`); they show as removable chips under the box and as the review's
-Files row, whose Edit goes back to the message. Then a review of every answer, each
-with its own Edit, and Send. The header's back arrow goes back to the main topics (the answers kept), "Ask
-something else" starts over after a send. No AI: `script.ts` is a reducer, so a chat bot can
+(`FILE_EXTENSIONS`, `filesProblem`); they show as removable chips under the box - a tap on one
+previews it full screen when it is a photo or PDF (`AttachmentPeek`, user 2026-12-08: the PDF through
+`./pdfPreview`, loaded only then - so every app with the chat registers the file-preview host and
+copies pdf.js's assets; a spreadsheet, CSV or Word file is attachment only), and a screenshot pasted
+into the message box is attached as "Pasted image N" - and as the review's Files row, whose Edit goes back to the message. Then a review of every answer, each
+with its own Edit, and Send. "Ask something else" starts over after a send. No AI: `script.ts` is a reducer, so a chat bot can
 replace it later without touching the window.
 
 ```tsx
@@ -462,25 +469,26 @@ href }])` (a link) or `onSelect` (a callback); pass a stable array.
 v0.15 (owner, 2026-11-09): the cat stood on a page's last controls - minty-payment-request-web's
 pager, Page 3 and Next, could not be clicked from 1280px.
 
-- **Room for itself:** on a page that scrolls (content taller than the screen), the cat on its
-  resting spot adds an empty block its own height (plus the gap under it) at the end, so whatever
+- **Its spot (v0.56, owner 2026-12-08):** the cat and its tab sit fixed where minty-web's entity
+  list held its floating "+" - `bottom: max(1.5rem, safe area)`, `right` 1.5rem / 2rem from `sm` /
+  2.5rem from `lg`, beside the 280px rail when there is one. It cannot be moved: the v0.15 drag
+  is gone, and a `minty-cat-place` an older version left in a browser is ignored. Its pop-up and
+  the chat always open on the right.
+- **Room for itself:** on a page that scrolls (content taller than the screen), the cat adds an empty block its own height (plus the gap under it) at the end, so whatever
   ends in the bottom-right corner scrolls up clear of it. A page that fits the screen - one that
   scrolls inside itself, like minty-web's company list - gets none. The block goes in the app's
   scroller: `#app-scroll-root` when the app scrolls that wrapper (`scrollLock`'s rule), else `body`.
 - **Tuck away:** the pop-up's close (x, "Tuck Minty away", a 44px target; Escape still only
-  closes the pop-up) leaves only a 44 x 56px tab on the screen's edge ("Bring Minty back"), beside
-  the rail when there is one. Remembered per browser and per app in `localStorage`
+  closes the pop-up) leaves only a round 56px tab on the cat's own spot ("Bring Minty back"; on the
+  screen's edge until v0.56). Remembered per browser and per app in `localStorage`
   (`minty-cat-tucked`: "1" tucked, "0" brought out); if storage refuses, it still tucks for that
   page. **Tucked is the default (v0.18, owner 2026-11-11):** a browser that has never brought the
   cat out, or cannot read storage, shows the tab. Tapping the tab brings the cat back with its
   pop-up open. Focus follows to the tab, and back to the pop-up's first line. The tab peeks with its own picture, the
-  thinking cat (`CAT_TAB`, `/contact/minty-tab.webp`, owner 2026-11-11), not the cat's still,
-  drawn whole at 40px; on the right edge it is mirrored with the "?" kept upright (`CAT_TAB_RIGHT`,
-  `/contact/minty-tab-right.webp`), so the "?" always faces the page.
-- **Dragged anywhere:** the cat can be dragged and stays exactly where it is let go - no snapping
-  (`minty-cat-place`, its distance from the right and bottom edges, kept on screen when the window
-  shrinks). A press that moves less than 6px is still a tap. On the left half its pop-up, chat
-  and tab open on the left. Moved off its resting spot, it leaves no room at the page's end.
+  thinking cat (owner 2026-11-11), not the cat's still, drawn whole at 40px and mirrored with the
+  "?" kept upright (`CAT_TAB_RIGHT`, `/contact/minty-tab-right.webp`), so the "?" faces the page.
+  `CAT_TAB` (`/contact/minty-tab.webp`, the left-edge picture) is no longer drawn since v0.56; it
+  stays in `CONTACT_ASSETS` so the apps' `public/` copies keep matching.
 
 ### My Profile (`@minty/shared/profile`, v0.6)
 
