@@ -273,7 +273,7 @@ export const FAQ: FaqItem[] = [
           { name: "Edit or delete a closing you started", roles: everyone },
           { name: "Edit or delete anyone's closing", roles: managersUp },
           { name: "Delete a closing that's in Xero", roles: accountantsUp },
-          { name: "Invite people to the company", roles: managersUp },
+          { name: "Invite people to the entity", roles: managersUp },
           { name: "Sales method and expense code settings", roles: accountantsUp },
           { name: "Publish to Xero", roles: accountantsUp },
           { name: "Connect and disconnect Xero", roles: accountantsUp },
@@ -291,7 +291,7 @@ export const FAQ: FaqItem[] = [
     body: [
       {
         type: "p",
-        text: "A supplier bill your company needs to pay: who, how much, what for, the invoice date and the due date, with the invoice attached. Save it as a draft or send it, and it shows as Payment Requested until payments are recorded, then Partially Paid or Paid. An accountant or admin can return it to be fixed.",
+        text: "A supplier bill your entity needs to pay: who, how much, what for, the invoice date and the due date, with the invoice attached. Save it as a draft or send it, and it shows as Payment Requested until payments are recorded, then Partially Paid or Paid. An accountant or admin can return it to be fixed.",
       },
     ],
   },
@@ -353,7 +353,7 @@ export const FAQ: FaqItem[] = [
     body: [
       {
         type: "p",
-        text: "No. When you set up your company, choose Use Minty independently and keep your accounts in Minty. You can connect Xero later, and Minty helps you match your accounts to it.",
+        text: "No. When you set up your entity, choose Use Minty independently and keep your accounts in Minty. You can connect Xero later, and Minty helps you match your accounts to it.",
       },
     ],
   },
@@ -366,14 +366,14 @@ export const FAQ: FaqItem[] = [
       {
         type: "ol",
         items: [
-          "Open your company's Settings and go to Integration.",
+          "Open your entity's Settings and go to Integration.",
           "Press Connect to Xero.",
           "Sign in to Xero and allow access for the organization you want.",
         ],
       },
       {
         type: "p",
-        text: "Only an accountant or admin can connect. Sign in to Xero with your own login, the same email address as your Minty account. One Xero organization can be connected to only one company.",
+        text: "Only an accountant or admin can connect. Sign in to Xero with your own login, the same email address as your Minty account. One Xero organization can be connected to only one entity.",
       },
     ],
   },
@@ -393,11 +393,11 @@ export const FAQ: FaqItem[] = [
     id: "xero-currency",
     category: "accountant",
     group: "xero",
-    question: "Does my company's currency have to match Xero's?",
+    question: "Does my entity's currency have to match Xero's?",
     body: [
       {
         type: "p",
-        text: "Yes. When you connect, Minty checks your Xero organization's base currency. If it isn't your company's currency, Minty doesn't connect and tells you what to change: set your company's currency in Settings, under General, or connect an organization that uses yours. While you're connected, the company's currency is locked.",
+        text: "Yes. When you connect, Minty checks your Xero organization's base currency. If it isn't your entity's currency, Minty doesn't connect and tells you what to change: set your entity's currency in Settings, under General, or connect an organization that uses yours. While you're connected, the entity's currency is locked.",
       },
     ],
   },
@@ -464,7 +464,7 @@ export const FAQ: FaqItem[] = [
     body: [
       {
         type: "p",
-        text: "Set up each shop as its own company in Minty. Each company has its own days, team, settings and Xero connection, and you switch between them from your list of companies.",
+        text: "Set up each shop as its own entity in Minty. Each entity has its own days, team, settings and Xero connection, and you switch between them from your list of entities.",
       },
     ],
   },
@@ -476,7 +476,7 @@ export const FAQ: FaqItem[] = [
     body: [
       {
         type: "p",
-        text: "In your company's Settings, go to Users and press Invite. Enter their name and email address, choose their role and send the invitation. A shop manager, accountant or admin can invite people.",
+        text: "In your entity's Settings, go to Users and press Invite. Enter their name and email address, choose their role and send the invitation. A shop manager, accountant or admin can invite people.",
       },
     ],
   },
@@ -500,7 +500,7 @@ export const FAQ: FaqItem[] = [
     body: [
       {
         type: "p",
-        text: "No. Minty doesn't connect to your till, card terminal or bank. It only holds what your team enters, and only the people you invite to your company can see it.",
+        text: "No. Minty doesn't connect to your till, card terminal or bank. It only holds what your team enters, and only the people you invite to your entity can see it.",
       },
     ],
   },

@@ -82,7 +82,7 @@ async function toReview(message = "My report won't open.") {
   const view = await openSupport();
   await answer(view, "Your name", "Olive Vine");
   await answer(view, "Your email", "olive@test.com");
-  await answer(view, "Your company", "Olive Tree Cafe");
+  await answer(view, "Your entity", "Olive Tree Cafe");
   await userEvent.click(view.getByRole("button", { name: "Technical issue" }));
   await answer(view, "Your message", message);
   return view;
@@ -173,12 +173,12 @@ describe("the cat", () => {
 
   it("lists the page's actions first, moves between them with the arrows, and runs the one picked", async () => {
     const create = vi.fn();
-    show({ actions: [{ id: "create", label: "Create company", icon: "add", onSelect: create }] });
+    show({ actions: [{ id: "create", label: "Create entity", icon: "add", onSelect: create }] });
     await userEvent.click(await cat());
     const items = screen.getAllByRole("menuitem");
     // the close (Tuck Minty away) is last, so the first line still takes focus
     expect(items.map((i) => i.textContent || i.getAttribute("aria-label"))).toEqual([
-      "Create company",
+      "Create entity",
       "Talk to Minty",
       "FAQ",
       "Tuck Minty away",
@@ -424,7 +424,7 @@ describe("the cat's place (owner, 2026-12-08)", () => {
 });
 
 const CREATE: ContactAction[] = [
-  { id: "create", label: "Create company", icon: "add", href: "/entity/create" },
+  { id: "create", label: "Create entity", icon: "add", href: "/entity/create" },
 ];
 
 function PageWithCreate() {
@@ -441,19 +441,19 @@ describe("a page's own lines", () => {
       </SidebarProvider>,
     );
     await userEvent.click(await cat());
-    const create = screen.getByRole("menuitem", { name: "Create company" });
+    const create = screen.getByRole("menuitem", { name: "Create entity" });
     expect(create.tagName).toBe("A");
     expect(create).toHaveAttribute("href", "/entity/create");
     expect(
       screen.getAllByRole("menuitem").map((i) => i.textContent || i.getAttribute("aria-label")),
-    ).toEqual(["Create company", "Talk to Minty", "FAQ", "Tuck Minty away"]);
+    ).toEqual(["Create entity", "Talk to Minty", "FAQ", "Tuck Minty away"]);
 
     view.rerender(
       <SidebarProvider look="classic">
         <ContactLauncher send={send} notify={notify} />
       </SidebarProvider>,
     );
-    expect(screen.queryByRole("menuitem", { name: "Create company" })).toBeNull();
+    expect(screen.queryByRole("menuitem", { name: "Create entity" })).toBeNull();
   });
 });
 
@@ -501,7 +501,7 @@ describe("the chat", () => {
     // the account's email is a one-tap answer, as the name was
     await userEvent.click(view.getByRole("button", { name: "olive@test.com" }));
 
-    expect(view.getByText("Which company is this about?")).toBeInTheDocument();
+    expect(view.getByText("Which entity is this about?")).toBeInTheDocument();
     await userEvent.click(view.getByRole("button", { name: "Company A Limited" }));
 
     expect(view.getByText("What do you need help with?")).toBeInTheDocument();
@@ -520,7 +520,7 @@ describe("the chat", () => {
     ).toBeInTheDocument();
     expect(reviewValue(view, "Name")).toBe("Olive Vine");
     expect(reviewValue(view, "Email")).toBe("olive@test.com");
-    expect(reviewValue(view, "Company")).toBe("Company A Limited");
+    expect(reviewValue(view, "Entity")).toBe("Company A Limited");
     expect(reviewValue(view, "Topic")).toBe("Technical issue");
     expect(reviewValue(view, "Message")).toBe("My report won't open.");
     const sendButton = view.getByRole("button", { name: "Send" });
@@ -577,7 +577,7 @@ describe("the chat", () => {
     expect(view.getByText(/looks unfinished/)).toBeInTheDocument();
 
     await answer(view, "Your email", "olive@test.com");
-    expect(view.getByText("Which company is this about?")).toBeInTheDocument();
+    expect(view.getByText("Which entity is this about?")).toBeInTheDocument();
   });
 
   it("refuses an empty answer with its sentence, and says at once when one is too long", async () => {
@@ -590,13 +590,13 @@ describe("the chat", () => {
 
     await answer(view, "Your name", "Olive Vine");
     await answer(view, "Your email", "olive@test.com");
-    await userEvent.click(view.getByLabelText("Your company"));
+    await userEvent.click(view.getByLabelText("Your entity"));
     await userEvent.paste("x".repeat(151));
     expect(
-      view.getByText("The company is over 150 characters. Shorten it to 150 or fewer."),
+      view.getByText("The entity is over 150 characters. Shorten it to 150 or fewer."),
     ).toBeInTheDocument();
 
-    await answer(view, "Your company", "Olive Tree Cafe");
+    await answer(view, "Your entity", "Olive Tree Cafe");
     await userEvent.click(view.getByRole("button", { name: "Something else" }));
     await userEvent.click(view.getByLabelText("Your message"));
     await userEvent.paste("x".repeat(MESSAGE_MAX + 1));
@@ -641,7 +641,7 @@ describe("the chat", () => {
     const view = await openSupport();
     await answer(view, "Your name", "Olive Vine");
     await answer(view, "Your email", "olive@test.com");
-    await answer(view, "Your company", "Olive Tree Cafe");
+    await answer(view, "Your entity", "Olive Tree Cafe");
     expect(view.queryByRole("button", { name: "Change topic" })).toBeNull();
     await userEvent.click(view.getByRole("button", { name: "Technical issue" }));
     await userEvent.type(view.getByLabelText("Your message"), "Half a thought");
@@ -694,10 +694,10 @@ describe("the chat", () => {
   });
 
   it("takes the sentence from a plain { message } refusal too", async () => {
-    send.mockRejectedValue({ status: 403, message: "You don't have access to that company." });
+    send.mockRejectedValue({ status: 403, message: "You don't have access to that entity." });
     const view = await toReview();
     await userEvent.click(view.getByRole("button", { name: "Send" }));
-    expect(await view.findByText("You don't have access to that company.")).toBeInTheDocument();
+    expect(await view.findByText("You don't have access to that entity.")).toBeInTheDocument();
   });
 
   it("falls back to its own sentence when the error has none", async () => {
@@ -834,7 +834,7 @@ describe("attaching files (user, 2026-12-04)", () => {
     const view = await openSupport();
     await answer(view, "Your name", "Olive Vine");
     await answer(view, "Your email", "olive@test.com");
-    await answer(view, "Your company", "Olive Tree Cafe");
+    await answer(view, "Your entity", "Olive Tree Cafe");
     await userEvent.click(view.getByRole("button", { name: "Technical issue" }));
     return view;
   }
@@ -844,7 +844,7 @@ describe("attaching files (user, 2026-12-04)", () => {
     expect(view.queryByRole("button", { name: "Attach files" })).toBeNull();
     await answer(view, "Your name", "Olive Vine");
     await answer(view, "Your email", "olive@test.com");
-    await answer(view, "Your company", "Olive Tree Cafe");
+    await answer(view, "Your entity", "Olive Tree Cafe");
     await userEvent.click(view.getByRole("button", { name: "Technical issue" }));
 
     const clip = view.getByRole("button", { name: "Attach files" });
@@ -1071,7 +1071,7 @@ describe("attaching files (user, 2026-12-04)", () => {
     view = within(chat());
     await answer(view, "Your name", "Olive Vine");
     await answer(view, "Your email", "olive@test.com");
-    await answer(view, "Your company", "Olive Tree Cafe");
+    await answer(view, "Your entity", "Olive Tree Cafe");
     await userEvent.click(view.getByRole("button", { name: "Technical issue" }));
     expect(view.queryByRole("list", { name: "Attached files" })).toBeNull();
     await answer(view, "Your message", "Second");
@@ -1202,7 +1202,7 @@ describe("the message, kept in this browser (auto-save, 2026-11-20)", () => {
     const view = await openSupport();
     await answer(view, "Your name", "Olive Vine");
     await answer(view, "Your email", "olive@test.com");
-    await answer(view, "Your company", "Olive Tree Cafe");
+    await answer(view, "Your entity", "Olive Tree Cafe");
     await userEvent.click(view.getByRole("button", { name: "Technical issue" }));
     return view;
   }

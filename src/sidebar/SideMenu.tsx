@@ -283,7 +283,7 @@ export function SideMenu({ modules, viewer, onClose, onProfile }: SideMenuProps)
           <span className="flex w-[28px] shrink-0 justify-center" aria-hidden>
             <Image src="/menu/select-entity.svg" alt="" width={22} height={20} unoptimized />
           </span>
-          Select Company
+          Select Entity
         </MenuLink>
         {canViewSubscriptions ? (
           <MenuLink

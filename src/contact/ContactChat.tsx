@@ -70,7 +70,7 @@ function question(field: ContactField, state: ChatState): string {
       return `Thanks${first ? `, ${first}` : ""}! What email should we reply to?`;
     }
     case "company":
-      return "Which company is this about?";
+      return "Which entity is this about?";
     case "topic":
       return "What do you need help with?";
     case "message":
@@ -105,7 +105,7 @@ function pastedFiles(data: DataTransfer, attached: File[]): File[] {
 const COMPOSER_LABEL: Record<Exclude<ContactField, "topic">, string> = {
   name: "Your name",
   email: "Your email",
-  company: "Your company",
+  company: "Your entity",
   message: "Your message",
 };
 

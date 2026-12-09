@@ -194,7 +194,7 @@ export function readFailureText(
     case "too_large":
       return `This file is too large (max ${failure.maxFileMb ?? DEFAULT_MAX_FILE_MB} MB).`;
     case "unavailable":
-      return "Minty isn't available for this company yet.";
+      return "Minty isn't available for this entity yet.";
   }
 }
 

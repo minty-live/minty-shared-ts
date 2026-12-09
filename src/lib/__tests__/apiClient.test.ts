@@ -137,8 +137,8 @@ describe("readBody", () => {
 
 describe("errorSentence", () => {
   it("is the first non-empty error, detail or message that reads as prose", () => {
-    expect(errorSentence({ error: "This company is still setting up." })).toBe(
-      "This company is still setting up.",
+    expect(errorSentence({ error: "This entity is still setting up." })).toBe(
+      "This entity is still setting up.",
     );
     expect(errorSentence({ detail: "That invoice number is taken." })).toBe(
       "That invoice number is taken.",
@@ -297,13 +297,13 @@ describe("the answer", () => {
 
 describe("a refusal", () => {
   it("rejects with the status, the body's sentence and the body", async () => {
-    fetchMock.mockResolvedValueOnce(json(409, { error: "This company is still setting up." }));
+    fetchMock.mockResolvedValueOnce(json(409, { error: "This entity is still setting up." }));
     const err = await failure(client().json("/x"));
     expect(err).toMatchObject({
       name: "ApiError",
       status: 409,
-      message: "This company is still setting up.",
-      body: { error: "This company is still setting up." },
+      message: "This entity is still setting up.",
+      body: { error: "This entity is still setting up." },
     });
   });
 

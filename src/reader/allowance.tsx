@@ -59,7 +59,7 @@ export function allowanceText(status: ReaderStatus | null | undefined): string |
   if (!status?.enabled || !status.blocked) return null;
   const until = status.resumes_at ? shortDate(status.resumes_at) : null;
   if (until) return `AI reading is paused until ${until}. Fill in the details yourself for now.`;
-  return "Your company has used its AI allowance. Fill in the details yourself.";
+  return "Your entity has used its AI allowance. Fill in the details yourself.";
 }
 
 /**

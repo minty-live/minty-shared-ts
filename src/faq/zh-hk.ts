@@ -169,7 +169,7 @@ export const FAQ_ZH_HK: Record<string, FaqText> = {
           { name: "編輯或刪除自己開始的埋數記錄", roles: everyone },
           { name: "編輯或刪除任何人的埋數記錄", roles: managersUp },
           { name: "刪除已在 Xero 的埋數記錄", roles: accountantsUp },
-          { name: "邀請成員加入公司", roles: managersUp },
+          { name: "邀請成員加入 Entity", roles: managersUp },
           { name: "銷售方式及支出代碼設定", roles: accountantsUp },
           { name: "發佈到 Xero", roles: accountantsUp },
           { name: "連接及中斷連接 Xero", roles: accountantsUp },
@@ -183,7 +183,7 @@ export const FAQ_ZH_HK: Record<string, FaqText> = {
     body: [
       {
         type: "p",
-        text: "付款申請是公司需要支付的一張供應商賬單：付給誰、金額多少、用途、發票日期和到期日，並附上發票。你可以儲存為草稿或直接發送；發送後會顯示為 Payment Requested，直至記錄付款後變成 Partially Paid 或 Paid。會計師或管理員可以把它退回修改。",
+        text: "付款申請是 Entity 需要支付的一張供應商賬單：付給誰、金額多少、用途、發票日期和到期日，並附上發票。你可以儲存為草稿或直接發送；發送後會顯示為 Payment Requested，直至記錄付款後變成 Partially Paid 或 Paid。會計師或管理員可以把它退回修改。",
       },
     ],
   },
@@ -229,7 +229,7 @@ export const FAQ_ZH_HK: Record<string, FaqText> = {
     body: [
       {
         type: "p",
-        text: "不用。設定公司時選擇 Use Minty independently，便可在 Minty 內管理你的科目。你之後可以再連接 Xero，Minty 會協助你把科目與 Xero 對應。",
+        text: "不用。設定 Entity 時選擇 Use Minty independently，便可在 Minty 內管理你的科目。你之後可以再連接 Xero，Minty 會協助你把科目與 Xero 對應。",
       },
     ],
   },
@@ -239,14 +239,14 @@ export const FAQ_ZH_HK: Record<string, FaqText> = {
       {
         type: "ol",
         items: [
-          "打開公司的 Settings，進入 Integration。",
+          "打開 Entity 的 Settings，進入 Integration。",
           "按 Connect to Xero。",
           "登入 Xero，並為你想連接的組織授權。",
         ],
       },
       {
         type: "p",
-        text: "只有會計師或管理員可以連接。請用你自己的 Xero 帳戶登入，電郵地址須與你的 Minty 帳戶相同。一個 Xero 組織只可以連接一間公司。",
+        text: "只有會計師或管理員可以連接。請用你自己的 Xero 帳戶登入，電郵地址須與你的 Minty 帳戶相同。一個 Xero 組織只可以連接一個 Entity。",
       },
     ],
   },
@@ -260,11 +260,11 @@ export const FAQ_ZH_HK: Record<string, FaqText> = {
     ],
   },
   "xero-currency": {
-    question: "「公司的貨幣一定要與 Xero 相同嗎？」",
+    question: "「Entity 的貨幣一定要與 Xero 相同嗎？」",
     body: [
       {
         type: "p",
-        text: "是的。連接時，Minty 會檢查你 Xero 組織的基本貨幣。如果與公司的貨幣不同，Minty 不會連接，並會告訴你需要更改甚麼：在 Settings 的 General 設定公司的貨幣，或連接一個使用相同貨幣的組織。連接期間，公司的貨幣會被鎖定。",
+        text: "是的。連接時，Minty 會檢查你 Xero 組織的基本貨幣。如果與 Entity 的貨幣不同，Minty 不會連接，並會告訴你需要更改甚麼：在 Settings 的 General 設定 Entity 的貨幣，或連接一個使用相同貨幣的組織。連接期間，Entity 的貨幣會被鎖定。",
       },
     ],
   },
@@ -316,7 +316,7 @@ export const FAQ_ZH_HK: Record<string, FaqText> = {
     body: [
       {
         type: "p",
-        text: "在 Minty 把每間店舖設定為一間獨立公司。每間公司都有自己的日子、團隊、設定和 Xero 連接，你可以在公司列表中切換。",
+        text: "在 Minty 把每間店舖設定為一個獨立 Entity。每個 Entity 都有自己的日子、團隊、設定和 Xero 連接，你可以在 Entity 列表中切換。",
       },
     ],
   },
@@ -325,7 +325,7 @@ export const FAQ_ZH_HK: Record<string, FaqText> = {
     body: [
       {
         type: "p",
-        text: "在公司的 Settings 進入 Users，按 Invite。輸入對方的姓名和電郵地址，選擇角色，然後發送邀請。店舖經理、會計師或管理員都可以邀請成員。",
+        text: "在 Entity 的 Settings 進入 Users，按 Invite。輸入對方的姓名和電郵地址，選擇角色，然後發送邀請。店舖經理、會計師或管理員都可以邀請成員。",
       },
     ],
   },
@@ -343,7 +343,7 @@ export const FAQ_ZH_HK: Record<string, FaqText> = {
     body: [
       {
         type: "p",
-        text: "不會。Minty 不會連接你的收銀機、信用卡機或銀行。它只保存你的團隊輸入的資料，而且只有你邀請加入公司的人才可以看到。",
+        text: "不會。Minty 不會連接你的收銀機、信用卡機或銀行。它只保存你的團隊輸入的資料，而且只有你邀請加入 Entity 的人才可以看到。",
       },
     ],
   },

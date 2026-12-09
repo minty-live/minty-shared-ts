@@ -143,7 +143,7 @@ describe("the answer", () => {
       "This file is too large (max 8 MB).",
     );
     expect(readFailureText({ kind: "unavailable", maxFileMb: null }, "receipt", false)).toBe(
-      "Minty isn't available for this company yet.",
+      "Minty isn't available for this entity yet.",
     );
   });
 });
@@ -651,7 +651,7 @@ describe("the AI allowance", () => {
   it("says why reading stopped, for good or until a date", () => {
     const usedUp = { ...open, percent_left: 0, blocked: true };
     expect(allowanceText(usedUp)).toBe(
-      "Your company has used its AI allowance. Fill in the details yourself.",
+      "Your entity has used its AI allowance. Fill in the details yourself.",
     );
     expect(canRead(usedUp)).toBe(false);
     const paused = { ...usedUp, resumes_at: "2026-11-19T09:00:00+00:00" };

@@ -55,7 +55,7 @@ export function ViewerBadge({ viewer }: { viewer?: Viewer | null }) {
     <a
       href={host.links.entities()}
       className={L.badge}
-      aria-label="Select Company"
+      aria-label="Select Entity"
       title={person.name}
     >
       <span className={L.badgeCircle} aria-hidden>

@@ -45,8 +45,8 @@ describe("HeaderBack", () => {
   });
 
   it("takes another word and a fuller name", () => {
-    render(<HeaderBack href="/" label="Done" ariaLabel="Back to your companies" />);
-    expect(screen.getByRole("link", { name: "Back to your companies" })).toHaveTextContent("Done");
+    render(<HeaderBack href="/" label="Done" ariaLabel="Back to your entities" />);
+    expect(screen.getByRole("link", { name: "Back to your entities" })).toHaveTextContent("Done");
   });
 });
 

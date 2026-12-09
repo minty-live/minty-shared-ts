@@ -48,6 +48,10 @@ describe("the FAQ", () => {
     expect(allText.filter((t) => /daily closing/i.test(t))).toEqual([]);
   });
 
+  it("says entity, never company (owner, 2026-12-09)", () => {
+    expect(allText.filter((t) => /compan(y|ies)/i.test(t))).toEqual([]);
+  });
+
   it("writes money as a currency code, never $ or HK$", () => {
     expect(allText.filter((t) => /\$/.test(t))).toEqual([]);
   });
@@ -93,6 +97,8 @@ describe("the Chinese (zh-hk) FAQ (user, 2026-12-09)", () => {
     const zhText = zh.flatMap((item) => [item.question, ...item.body.flatMap(text)]);
     for (const item of zh) expect(/[一-鿿]/.test(item.question), item.id).toBe(true);
     expect(zhText.filter((t) => /\$/.test(t))).toEqual([]);
+    // the English word "Entity", as the zh-hk website writes it - never 公司 (owner, 2026-12-09)
+    expect(zhText.filter((t) => /公司/.test(t))).toEqual([]);
   });
 
   it("keeps tabs, groups and layout from the English", () => {

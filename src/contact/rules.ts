@@ -41,7 +41,7 @@ export const CONTACT_FIELDS: readonly ContactField[] = [
 export const FIELD_LABELS: Record<ContactField, string> = {
   name: "Name",
   email: "Email",
-  company: "Company",
+  company: "Entity",
   topic: "Topic",
   message: "Message",
 };
@@ -62,7 +62,7 @@ export const NAME_EMPTY = "Your name is still empty. Add your name to continue."
 export const EMAIL_EMPTY = "The email is still empty. Add your email so we can reply.";
 export const EMAIL_INCOMPLETE =
   "This email looks unfinished. Check it reads like name@business.com.";
-export const COMPANY_EMPTY = "The company is still empty. Add the company this is about.";
+export const COMPANY_EMPTY = "The entity is still empty. Add the entity this is about.";
 export const TOPIC_EMPTY = "No topic is picked yet. Pick the one closest to your question.";
 
 export type Stage = "typing" | "left" | "submitted";
@@ -92,7 +92,7 @@ export function fieldProblem(field: ContactField, raw: string, stage: Stage): st
       : null;
   }
   if (field === "name" && value.length > NAME_MAX) return tooLong("Your name", NAME_MAX);
-  if (field === "company" && value.length > COMPANY_MAX) return tooLong("The company", COMPANY_MAX);
+  if (field === "company" && value.length > COMPANY_MAX) return tooLong("The entity", COMPANY_MAX);
   if (field === "message" && value.length > MESSAGE_MAX) return MESSAGE_TOO_LONG;
   return null;
 }
