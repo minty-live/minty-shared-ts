@@ -1,6 +1,6 @@
 {
   "name": "@minty/shared",
-  "version": "0.56.0",
+  "version": "0.57.0",
   "description": "Minty's shared TypeScript: design tokens, the sidebar, the Part 14 primitives, and the modules every Next.js app had a copy of.",
   "license": "UNLICENSED",
   "type": "module",
@@ -25,6 +25,8 @@
     "./reader": "./src/reader/index.ts",
     "./contact": "./src/contact/index.ts",
     "./faq": "./src/faq/index.ts",
+    "./legal": "./src/legal/index.ts",
+    "./legal/server": "./src/legal/server.ts",
     "./viewer": "./src/lib/viewer.ts",
     "./safeNext": "./src/lib/safeNext.ts",
     "./companyRef": "./src/lib/companyRef.ts",
@@ -85,7 +87,8 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "format": "prettier --write .",
-    "format:check": "prettier --check ."
+    "format:check": "prettier --check .",
+    "legal:texts": "node scripts/build-legal-texts.mjs"
   },
   "peerDependencies": {
     "next": ">=16.4.2 <17",

@@ -4,7 +4,8 @@
 // minty-accounts-api, minty-subscription-api, minty_shared.policy). Change an answer when the
 // product changes, not before: a promise here is a promise to a customer.
 //
-// Plain data, no imports: minty-www keeps deep-linking `/resources/faq?faqId=<id>`, so never change
+// The Chinese (zh-hk) is ./zh-hk.ts, keyed by the same ids (user, 2026-12-09); `faqIn(language)`
+// gives either language's list. Plain data: minty-www keeps deep-linking `/resources/faq?faqId=<id>`, so never change
 // an existing `id`. Copy rules (src/faq/__tests__/faq.test.ts): money as "HKD 1,234.50", never a
 // dollar sign; no "daily closing"; button names exactly as the apps write them.
 
@@ -516,3 +517,23 @@ export const FAQ: FaqItem[] = [
     ],
   },
 ];
+
+export { FAQ_ZH_HK, type FaqText } from "./zh-hk";
+import { FAQ_ZH_HK } from "./zh-hk";
+
+/** The languages the FAQ is written in. */
+export type FaqLanguage = "en" | "zh-hk";
+
+/**
+ * The FAQ in one language: the same items, order, tabs, groups and roles-table ticks, with that
+ * language's question and answer. A missing translation is an error, never English in its place
+ * (`faq.test.ts` holds every id to both languages).
+ */
+export function faqIn(language: FaqLanguage): FaqItem[] {
+  if (language === "en") return FAQ;
+  return FAQ.map((item) => {
+    const text = FAQ_ZH_HK[item.id];
+    if (!text) throw new Error(`@minty/shared/faq: no ${language} text for "${item.id}"`);
+    return { ...item, question: text.question, body: text.body };
+  });
+}

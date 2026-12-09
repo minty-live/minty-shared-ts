@@ -1,2 +1,5 @@
 node_modules/
 package-lock.json
+# The legal text is hashed: a reformat would change every fingerprint (src/legal/registry.ts).
+src/legal/documents/
+src/legal/texts.ts
