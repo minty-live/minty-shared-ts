@@ -397,7 +397,7 @@ export const FAQ: FaqItem[] = [
     body: [
       {
         type: "p",
-        text: "Yes. When you connect, Minty checks your Xero organization's base currency. If it isn't your entity's currency, Minty doesn't connect and tells you what to change: set your entity's currency in Settings, under General, or connect an organization that uses yours. While you're connected, the entity's currency is locked.",
+        text: "Yes. When you connect, Minty checks your Xero organization's base currency. If it isn't your entity's currency, Minty doesn't connect and tells you why: connect an organization that uses your entity's currency. Your entity's currency can't be changed once setup is finished, so choose it carefully during setup.",
       },
     ],
   },

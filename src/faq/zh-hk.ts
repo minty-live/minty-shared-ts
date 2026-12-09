@@ -264,7 +264,7 @@ export const FAQ_ZH_HK: Record<string, FaqText> = {
     body: [
       {
         type: "p",
-        text: "是的。連接時，Minty 會檢查你 Xero 組織的基本貨幣。如果與 Entity 的貨幣不同，Minty 不會連接，並會告訴你需要更改甚麼：在 Settings 的 General 設定 Entity 的貨幣，或連接一個使用相同貨幣的組織。連接期間，Entity 的貨幣會被鎖定。",
+        text: "是的。連接時，Minty 會檢查你 Xero 組織的基本貨幣。如果與 Entity 的貨幣不同，Minty 不會連接，並會告訴你原因：請連接一個使用 Entity 貨幣的組織。設定完成後，Entity 的貨幣便不能更改，所以請在設定時小心選擇。",
       },
     ],
   },
