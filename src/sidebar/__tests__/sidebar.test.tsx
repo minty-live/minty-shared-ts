@@ -291,12 +291,16 @@ describe("with no profile slot", () => {
     expect(within(menu()!).queryByRole("link", { name: /My Profile/ })).toBeNull();
   });
 
-  it("links the header's initials to the entity list, and names it so", () => {
+  // The user, 2026-12-09 (My Profile switched off in every app): the initials are the person,
+  // shown - not a control, and no longer a link to the entity list.
+  it("draws the header's initials as the person, not a link or a button", () => {
     render(<ViewerBadge viewer={ANN} />);
-    const badge = screen.getByRole("link", { name: "Select Entity" });
-    expect(badge).toHaveAttribute("href", "/entities");
+    const badge = screen.getByRole("img", { name: "Ann Lee" });
+    expect(badge).toHaveTextContent("AL");
     expect(badge).toHaveAttribute("title", "Ann Lee");
-    expect(screen.queryByRole("link", { name: /My Profile/ })).toBeNull();
+    expect(badge).not.toHaveClass("cursor-pointer");
+    expect(screen.queryByRole("link")).toBeNull();
+    expect(screen.queryByRole("button")).toBeNull();
   });
 });
 

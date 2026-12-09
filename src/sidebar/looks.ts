@@ -32,6 +32,8 @@ export const SIDEBAR_LOOK = {
       "group -m-2 inline-flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-full focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-border-focus",
     badgeCircle:
       "inline-flex size-7 items-center justify-center rounded-full bg-accent-avatar-bg text-label font-semibold text-accent-avatar-ink transition-shadow duration-100 group-hover:ring-2 group-hover:ring-border-selected/25",
+    /** The badge where no profile slot can open (v0.60): the same place, not a control. */
+    badgeStatic: "-m-2 inline-flex size-11 shrink-0 items-center justify-center",
     /* SideMenu.tsx */
     row: "flex min-h-11 w-full items-center rounded-md text-title-l font-medium transition-colors duration-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-border-focus",
     idle: "text-text-muted hover:bg-state-hover aria-[current=page]:bg-state-selected aria-[current=page]:text-text-link",
@@ -86,6 +88,9 @@ export const SIDEBAR_LOOK = {
     badge:
       "inline-flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-full bg-accent-avatar-bg text-[12px] font-semibold text-accent-avatar-ink transition-shadow hover:ring-2 hover:ring-border-selected/25 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-border-focus",
     badgeCircle: undefined,
+    /** The badge where no profile slot can open (v0.60): the same circle, not a control. */
+    badgeStatic:
+      "inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-accent-avatar-bg text-[12px] font-semibold text-accent-avatar-ink",
     row: "flex w-full items-center rounded-[12px] text-[18px] font-medium leading-[22px] transition-colors",
     idle: "text-text-muted hover:bg-state-hover aria-[current=page]:bg-state-selected aria-[current=page]:text-state-selected-ink",
     button: "bg-state-selected text-text-link hover:bg-state-hover",

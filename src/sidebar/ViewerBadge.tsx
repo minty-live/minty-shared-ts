@@ -5,9 +5,10 @@
  * sidebar opens over the page on the profile (the user's call, 2026-09-29, reversing the
  * morning's hover-only badge). The menu's name opens the same view.
  *
- * Without a sidebar that can hold the profile (a screen on its own), the badge is a link to the
- * entity list, named "Select Company" for where it goes: there is no profile page to open (the
- * owner, 2026-11-03 - My Profile opens only in the sidebar).
+ * Without a sidebar that can hold the profile (an app that hands it no profile slot, or a screen
+ * on its own), the badge is just the person - not a link or a button (the user, 2026-12-09, when
+ * My Profile was switched off in every app; it was a link to the entity list before v0.60).
+ * There is no profile page to open (the owner, 2026-11-03 - My Profile opens only in the sidebar).
  *
  * `viewer` is what the page already knows (the module page's own model names the viewer);
  * without one the badge reads it once per token from Flask (`lib/viewer.ts`). Drawn only once
@@ -16,7 +17,7 @@
 
 import { useRef } from "react";
 
-import { requireSidebarHost, type Viewer } from "../host";
+import type { Viewer } from "../host";
 import { useViewer } from "../lib/viewer";
 import { SIDEBAR_LOOK } from "./looks";
 import { useLook, useSidebar } from "./Sidebar";
@@ -25,7 +26,6 @@ import { useLook, useSidebar } from "./Sidebar";
 // (Part 13 §13.16, `-m-2` so it takes no extra room); classic is the 28px circle itself.
 
 export function ViewerBadge({ viewer }: { viewer?: Viewer | null }) {
-  const host = requireSidebarHost();
   const person = useViewer(viewer);
   const sidebar = useSidebar();
   const L = SIDEBAR_LOOK[useLook()];
@@ -52,15 +52,10 @@ export function ViewerBadge({ viewer }: { viewer?: Viewer | null }) {
     );
   }
   return (
-    <a
-      href={host.links.entities()}
-      className={L.badge}
-      aria-label="Select Entity"
-      title={person.name}
-    >
+    <span role="img" className={L.badgeStatic} aria-label={person.name} title={person.name}>
       <span className={L.badgeCircle} aria-hidden>
         {person.initials}
       </span>
-    </a>
+    </span>
   );
 }
