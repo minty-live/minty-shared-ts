@@ -600,7 +600,7 @@ Three of its fields exist for reasons that each cost a debugging session to find
   means (`"handoff"` vs `"reauth"`) and a shared fetch type would have to widen one of them. Since
   v0.19 the viewer also carries **`can_view_subscriptions`** (accounts-api's
   `user.can_view_subscriptions`). The menu draws **Manage subscriptions** only when it is `true`,
-  which covers admins, accountants and subscribers (owner, 2026-11-12). A host that drops it hides
+  which covers every member, cashier and up, and subscribers (the user, 2026-12-09). A host that drops it hides
   the item from everyone, so every host's `loadViewer` must pass it. When a page hands in its own
   viewer without the flag, the menu falls back to the profile read. My Profile's overview counts
   only the rows the person may change (`can_manage !== false`, `ownEntities`).

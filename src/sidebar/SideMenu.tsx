@@ -200,7 +200,7 @@ export function SideMenu({ modules, viewer, onClose, onProfile }: SideMenuProps)
   const host = requireSidebarHost();
   const L = SIDEBAR_LOOK[useLook()];
   const person = useViewer(viewer);
-  // Manage subscriptions is for admins, accountants and subscribers (owner, 2026-11-12). A page's
+  // Manage subscriptions is for every member, cashier and up, and subscribers (2026-12-09). A page's
   // own viewer may not carry the flag (the module page's comes from subscription-api), so the
   // profile read answers it then. Hidden until known, so nobody sees it come and go.
   const profile = useViewer();
