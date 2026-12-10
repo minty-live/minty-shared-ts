@@ -11,10 +11,14 @@ import {
   AI_CAUTION,
   BETA_LABEL,
   CONFIRM_LABEL,
+  IN_FIELD_CONFIRM_PADDING,
+  InFieldConfirm,
   confirmed,
   unconfirmed,
   unconfirmedWarning,
   AiCaution,
+  AI_SUGGESTED_CHECK,
+  convertedShortText,
   convertedText,
   documentWarningOf,
   documentWarningText,
@@ -767,6 +771,13 @@ describe("an amount converted from another currency", () => {
     );
     // no company code: no rate at all, never a rate naming one currency
     expect(convertedText(EXCHANGE)).toBe("converted from USD\u00a012.34 (13 Nov 2026 rate)");
+    // the suggested lines short form (the user, 2026-12-10): no date, no "from"
+    expect(AI_SUGGESTED_CHECK).toBe("AI suggested. Please check.");
+    expect(convertedShortText(EXCHANGE, "HKD")).toBe("USD 12.34 converted at 1 USD = 7.85 HKD");
+    expect(convertedShortText({ ...PHP }, "HKD")).toBe(
+      "PHP 10,000.00 converted at 1 HKD = 7.43 PHP",
+    );
+    expect(convertedShortText(EXCHANGE)).toBe("USD 12.34 converted");
   });
 
   it("writes a rate as 1 of the stronger currency, 2 decimals, rounded (owner, 2026-11-24)", () => {
@@ -1018,6 +1029,36 @@ describe("confirming a suggestion (the owner, 2026-12-02)", () => {
     expect(button.parentElement).toHaveClass("sm:flex");
     expect(button).toHaveClass("sm:ml-auto");
     await userEvent.click(button);
+    expect(confirm).toHaveBeenCalledTimes(1);
+  });
+
+  it("can leave Confirm to the form: inside the input at its right edge (the user, 2026-12-10)", async () => {
+    const confirm = vi.fn();
+    render(
+      <div>
+        <div className="relative">
+          <input aria-label="Description" />
+          <InFieldConfirm onConfirm={confirm} confirmLabel="Confirm the description" />
+        </div>
+        <SuggestedLine
+          id="s1"
+          text="Please check"
+          tone="check"
+          clearLabel="Clear"
+          onClear={vi.fn()}
+          onConfirm={confirm}
+          confirmInField
+        />
+      </div>,
+    );
+    // one Confirm only - the line's is dropped; Clear stays
+    const buttons = screen.getAllByRole("button", { name: /Confirm/ });
+    expect(buttons).toHaveLength(1);
+    expect(screen.getByRole("button", { name: "Clear" })).toBeInTheDocument();
+    expect(buttons[0]).toHaveClass("absolute", "right-3");
+    expect(buttons[0].parentElement).toContainElement(screen.getByLabelText("Description"));
+    expect(IN_FIELD_CONFIRM_PADDING).toBe("pr-24");
+    await userEvent.click(buttons[0]);
     expect(confirm).toHaveBeenCalledTimes(1);
   });
 });

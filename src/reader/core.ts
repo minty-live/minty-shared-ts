@@ -627,6 +627,15 @@ export function exchangeNote(ex: Exchange, code: string): string {
 }
 
 /**
+ * The amount's suggested line after "AI suggested. Please check." (the user, 2026-12-10):
+ * "USD 12.34 converted at 1 USD = 7.85 HKD" - no rate date. Without `code` no rate is shown.
+ */
+export function convertedShortText(ex: Exchange, code?: string | null): string {
+  const rate = code ? ` at ${rateText(ex, code)}` : "";
+  return `${formatMoney(ex.original_amount, ex.original_currency, 2)} converted${rate}`;
+}
+
+/**
  * For the amount's suggested line: "converted from USD 12.34 at 1 USD = 7.85 HKD (13 Nov 2026
  * rate)" - the rate as `rateText` writes it, and, when a weekend or holiday moved the rate's day
  * back, why (", the last business day before 15 Nov 2026"). `code` is the company's currency;

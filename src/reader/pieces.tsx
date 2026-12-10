@@ -39,6 +39,9 @@ export const CHECK_RING = "ring-2 ring-status-warning-ink ring-offset-1";
 /** The line under a field outlined orange. */
 export const PLEASE_CHECK = "Please check";
 
+/** The line under every AI-suggested field, teal or orange (the user, 2026-12-10). */
+export const AI_SUGGESTED_CHECK = "AI suggested. Please check.";
+
 const RINGS = { empty: EMPTY_RING, check: CHECK_RING, suggested: SUGGESTED_RING } as const;
 
 /** The ring for a field's outline (`outlineOf`), or "". */
@@ -171,6 +174,7 @@ export function SuggestedLine({
   tone = "suggested",
   onConfirm,
   confirmLabel = CONFIRM_LABEL,
+  confirmInField = false,
 }: {
   id: string;
   text: string;
@@ -185,6 +189,11 @@ export function SuggestedLine({
   onConfirm?: () => void;
   /** Confirm's accessible name - a field's own ("Confirm the amount"), never the form's submit. */
   confirmLabel?: string;
+  /**
+   * The form draws Confirm itself, inside the input (`InFieldConfirm`, the user, 2026-12-10): the
+   * line keeps the sentence and Clear only. For text fields; selects keep Confirm on the line.
+   */
+  confirmInField?: boolean;
 }) {
   const ink = tone === "check" ? "text-status-warning-ink" : "text-text-link";
   // The sparkle stays at the start and the sentence wraps beside it, with Clear after its last word
@@ -207,7 +216,7 @@ export function SuggestedLine({
             Clear
           </button>
         </p>
-        {onConfirm ? (
+        {onConfirm && !confirmInField ? (
           // Clear's design (the owner, 2026-12-02): its own line under the sentence on a phone,
           // the line's end from sm
           <button
@@ -221,6 +230,36 @@ export function SuggestedLine({
         ) : null}
       </div>
     </div>
+  );
+}
+
+/**
+ * Confirm inside a text input, at its right edge (the user, 2026-12-10: expense and add payment).
+ * Put it in a `relative` wrapper around the input and give the input `IN_FIELD_CONFIRM_PADDING`
+ * while it shows. The 44px tap area is its ::before, kept inside the input's own height.
+ */
+export const IN_FIELD_CONFIRM_PADDING = "pr-24";
+
+export function InFieldConfirm({
+  onConfirm,
+  confirmLabel = CONFIRM_LABEL,
+}: {
+  onConfirm: () => void;
+  confirmLabel?: string;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={(event) => {
+        // inside a field that opens something on a tap (a date's picker): Confirm only confirms
+        event.stopPropagation();
+        onConfirm();
+      }}
+      aria-label={confirmLabel}
+      className="absolute right-3 top-1/2 z-10 -translate-y-1/2 cursor-pointer whitespace-nowrap text-sm font-medium text-status-warning-ink underline before:absolute before:-inset-x-2 before:-inset-y-3 hover:no-underline"
+    >
+      {CONFIRM_LABEL}
+    </button>
   );
 }
 
