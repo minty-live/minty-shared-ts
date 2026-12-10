@@ -28,6 +28,7 @@ export { SegmentedControl } from "./SegmentedControl";
 export { Skeleton } from "./Skeleton";
 export { StatusPill } from "./StatusPill";
 export { TONE_CLASS, type StatusTone } from "./statusTone";
+export { UploadBox } from "./UploadBox";
 
 /**
  * Every file under `public/` a packaged primitive renders - the same contract as
