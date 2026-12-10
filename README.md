@@ -234,6 +234,14 @@ of the address as soon as it reads it, so a reload, Back or a restored tab goes 
 tab (the user, 2026-12-01). `redeemHandoffCode` rejects with `HandoffCodeRefused` (`status`: 400,
 403, or 0 with no answer).
 
+v0.63: `UploadBox` - every upload box in Petty Cash and Payment Request (the user's design,
+2026-12-10; "we need pettycash and prw consistent"). A light-teal dashed box, left-aligned: a white
+tile with an upload arrow, the `title` ("Upload a receipt"), then - only while a reader can read -
+`mintyText` with a sparkle on the tile, then "Browse files or drag and drop · `formats`". The whole
+box is the button: a click, Enter or Space calls `onOpen` (the app keeps and opens its own file
+input); files dropped on it go to `onDrop`. `invalid` draws the danger border and wash, `disabled`
+takes nothing.
+
 v0.50: `ErrorSummary` is gone (owner, 2026-12-04). A refused submit says each problem under its
 field and focuses the first one; no app draws a summary box at the top any more (onboarding,
 Payment Request and minty-web's AI allowances dialog dropped theirs first).
@@ -284,6 +292,15 @@ onManual })` draws it (a status, never an alert) with "Try again" (`TRY_AGAIN`) 
   words, the same 44px `::before`) - on its own line under the sentence on a phone, at the line's
   end from `sm` - named by `confirmLabel` ("Confirm the amount"; a form's own submit may be called
   Confirm). Forms give it to amber `check` lines only, where the read is unsure.
+  v0.61 (the user, 2026-12-10): a text field's Confirm sits **inside its input** - `InFieldConfirm`
+  (absolute, `right-3`, the warning ink, underlined; its click stops propagating, so a date's
+  picker does not open) in a `relative` wrapper, the input given `IN_FIELD_CONFIRM_PADDING`
+  (`pr-24`) while it shows - and the form passes `confirmInField` to `SuggestedLine`, which then
+  keeps the sentence and Clear only. A dropdown (Account Code) draws it just left of its arrow, and
+  the focus a press hands back to the box is quiet: it never opens the list (the apps' own boxes).
+  v0.62 (the user, 2026-12-10): `AI_SUGGESTED_CHECK` ("AI suggested. Please check.") is the text of
+  every suggestion line, teal or orange, in every app; `convertedShortText` ("USD 12.34 converted
+  at 1 USD = 7.85 HKD", no date) follows it on the amount.
   `confirmed(state, field)` keeps the value and drops the marking and outline (touched, as if typed;
   note and offered name stay); `unconfirmed(state, order)` lists the amber ones left (never teal);
   `unconfirmedWarning(document, names, action)` is the warning a form shows on submit while any is
