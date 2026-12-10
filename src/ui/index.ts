@@ -28,6 +28,7 @@ export { SegmentedControl } from "./SegmentedControl";
 export { Skeleton } from "./Skeleton";
 export { StatusPill } from "./StatusPill";
 export { TONE_CLASS, type StatusTone } from "./statusTone";
+export { BETA_LABEL, BetaPill } from "./BetaPill";
 export { UploadBox } from "./UploadBox";
 
 /**

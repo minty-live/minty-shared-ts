@@ -234,6 +234,11 @@ of the address as soon as it reads it, so a reload, Back or a restored tab goes 
 tab (the user, 2026-12-01). `redeemHandoffCode` rejects with `HandoffCodeRefused` (`status`: 400,
 403, or 0 with no answer).
 
+v0.64: with `mintyText`, `UploadBox` draws the Beta pill after its title (outside the title's id,
+so the box is still named by the title) and the tile's sparkle twinkles (`animate-minty-sparkle`,
+none under reduced motion) - the user, 2026-12-10, who removed the apps' "Read with Minty" button.
+`BetaPill` and `BETA_LABEL` now live in `ui` (`@minty/shared/reader` still exports `BETA_LABEL`).
+
 v0.63: `UploadBox` - every upload box in Petty Cash and Payment Request (the user's design,
 2026-12-10; "we need pettycash and prw consistent"). A light-teal dashed box, left-aligned: a white
 tile with an upload arrow, the `title` ("Upload a receipt"), then - only while a reader can read -

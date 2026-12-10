@@ -1,4 +1,4 @@
-import { createEvent, fireEvent, render, screen } from "@testing-library/react";
+import { createEvent, fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
@@ -53,10 +53,24 @@ describe("UploadBox (the user's design, 2026-12-10)", () => {
     );
   });
 
+  it("with a reader: Beta after the title, the box still named by the title alone (2026-12-10)", () => {
+    const { el } = box({ mintyText: MINTY });
+    expect(within(el).getByText("Beta")).toBeInTheDocument();
+    expect(el).toHaveAccessibleName("Upload a receipt");
+  });
+
+  it("the AI mark twinkles, and holds still for reduced motion", () => {
+    box({ mintyText: MINTY });
+    const mark = screen.getByTestId("upload-box-sparkle-mark");
+    expect(mark).toHaveClass("animate-minty-sparkle");
+    expect(mark).toHaveClass("motion-reduce:animate-none");
+  });
+
   it("without a reader: no Minty sentence and no sparkle", () => {
     box();
     expect(screen.queryByText(MINTY)).not.toBeInTheDocument();
     expect(screen.queryByTestId("upload-box-sparkle")).not.toBeInTheDocument();
+    expect(screen.queryByText("Beta")).not.toBeInTheDocument();
   });
 
   it("a click, Enter or Space opens the picker", async () => {

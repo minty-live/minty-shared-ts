@@ -7,25 +7,11 @@
  * text, never as markup.
  */
 
-import { TONE_CLASS } from "../ui/statusTone";
+import { BetaPill } from "../ui/BetaPill";
 import { outlineOf, type ReaderState } from "./core";
 
-/**
- * AI reading is Beta (the user, 2026-11-26): a small Info pill (the status pill's blue) on the
- * read button and on the caution. Text, never colour alone.
- */
-export const BETA_LABEL = "Beta";
-
-function BetaPill({ hidden = false, className = "" }: { hidden?: boolean; className?: string }) {
-  return (
-    <span
-      aria-hidden={hidden || undefined}
-      className={`inline-flex shrink-0 items-center rounded-full px-2 py-0.5 text-xs font-semibold leading-4 whitespace-nowrap ${TONE_CLASS.info}${className ? ` ${className}` : ""}`}
-    >
-      {BETA_LABEL}
-    </span>
-  );
-}
+/** AI reading is Beta: the pill and its word live in `ui/BetaPill` (the upload box draws it too). */
+export { BETA_LABEL } from "../ui/BetaPill";
 
 /** The ring on a field holding an untouched suggestion (Flask's teal ring, in the Part 13 selected border). */
 export const SUGGESTED_RING = "ring-2 ring-border-selected ring-offset-1";

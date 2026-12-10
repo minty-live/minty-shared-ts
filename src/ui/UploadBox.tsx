@@ -5,6 +5,8 @@
  * dashed box, left-aligned - a white tile with an upload arrow, the title ("Upload a receipt"),
  * while a reader can read the sentence saying so with a sparkle on the tile, then "Browse files or
  * drag and drop · <formats>". One look for every upload box in Petty Cash and Payment Request.
+ * v0.64 (the user, 2026-12-10): with the sentence, a Beta pill after the title and the sparkle
+ * twinkling; the apps' "Read with Minty" button is gone (attaching here already reads).
  *
  * The whole box is the button: a click, Enter or Space calls `onOpen` (the app opens its own file
  * input, which it keeps - Petty Cash's stays in the page while the box is hidden); files dropped
@@ -15,6 +17,8 @@
  */
 
 import { useId, useState, type DragEvent, type ReactNode, type Ref } from "react";
+
+import { BetaPill } from "./BetaPill";
 
 /** The sparkle on the tile while a reader can read - the reader's own (`reader/pieces.tsx`). */
 const SPARKLE = "M12 2l2.4 6.2L21 10l-6.6 1.8L12 18l-2.4-6.2L3 10l6.6-1.8L12 2z";
@@ -129,8 +133,11 @@ export function UploadBox({
             data-testid="upload-box-sparkle"
             className="absolute -right-2 -top-2 flex h-6 w-6 items-center justify-center rounded-full bg-action-primary"
           >
+            {/* the AI mark twinkles (the user, 2026-12-10: "make it blink/animate"); still for
+                anyone who turns motion off */}
             <svg
-              className="h-3.5 w-3.5 text-action-on-primary"
+              data-testid="upload-box-sparkle-mark"
+              className="h-3.5 w-3.5 animate-minty-sparkle text-action-on-primary motion-reduce:animate-none"
               viewBox="0 0 24 24"
               fill="currentColor"
             >
@@ -140,8 +147,13 @@ export function UploadBox({
         ) : null}
       </span>
       <span className="block min-w-0 flex-1">
-        <span id={titleId} className="block font-semibold text-text-primary">
-          {title}
+        {/* Beta after the title while a reader can read (the user, 2026-12-10; it was on the "Read
+            with Minty" button, which went) - outside the title's id, so the box's name stays the title */}
+        <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+          <span id={titleId} className="font-semibold text-text-primary">
+            {title}
+          </span>
+          {mintyText ? <BetaPill /> : null}
         </span>
         {mintyText ? (
           <span className="mt-1 block text-sm text-text-secondary">{mintyText}</span>
