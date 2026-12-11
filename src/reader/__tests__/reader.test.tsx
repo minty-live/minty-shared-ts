@@ -40,7 +40,6 @@ import {
   type Exchange,
   allowanceText,
   canRead,
-  cleared,
   createReaderLatch,
   edited,
   failureOf,
@@ -199,15 +198,13 @@ describe("the rules around a form's own values", () => {
     expect(changed.touched).toEqual({ date: true });
   });
 
-  it("Clear puts a field's default back, not a blank", () => {
+  it("another document puts a suggested field's default back, not a blank", () => {
     const s: ReaderState<V, F> = {
       ...start(),
       values: { date: "2026-10-20", amount: "45" },
       marks: { date: "high", amount: "medium" },
     };
-    expect(cleared(s, "date", SPEC).values.date).toBe(TODAY);
-    expect(cleared(s, "amount", SPEC).values.amount).toBe("");
-    expect(cleared(start(), "date", SPEC)).toEqual(start()); // only a marked field
+    expect(withoutSuggestions(s, SPEC).values).toEqual({ date: TODAY, amount: "" });
   });
 
   it("a note's value goes in marked; another document takes every suggestion back", () => {
@@ -893,11 +890,11 @@ describe("the outlines after a read (the user, 2026-11-25)", () => {
     expect(outlineOf(s, "date")).toBeNull();
   });
 
-  it("an edit takes the outline away; Clear takes the orange; a used note the red", () => {
+  it("an edit (emptying the field too) takes the outline away; a used note the red", () => {
     const s = read();
     expect(outlineOf(edited(s, "amount", { amount: "12" }, SPEC), "amount")).toBeNull();
     expect(outlineOf(edited(s, "date", { date: "2026-10-21" }, SPEC), "date")).toBeNull();
-    expect(outlineOf(cleared(s, "date", SPEC), "date")).toBeNull();
+    expect(outlineOf(edited(s, "date", { date: "" }, SPEC), "date")).toBeNull();
     const noted: ReaderState<V, F> = {
       ...s,
       notes: { amount: { text: "x", fill: { amount: "50" }, band: "medium" } },
@@ -950,7 +947,7 @@ describe("confirming a suggestion (the owner, 2026-12-02)", () => {
     const s = read(); // date is orange, amount teal
     expect(unconfirmed(s, ["amount", "date"])).toEqual(["date"]);
     expect(unconfirmed(confirmed(s, "date"), ["amount", "date"])).toEqual([]);
-    expect(unconfirmed(cleared(s, "date", SPEC), ["amount", "date"])).toEqual([]);
+    expect(unconfirmed(edited(s, "date", { date: "" }, SPEC), ["amount", "date"])).toEqual([]);
     expect(unconfirmed(start(), ["amount", "date"])).toEqual([]);
   });
 

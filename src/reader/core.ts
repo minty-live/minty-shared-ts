@@ -275,7 +275,7 @@ export type ReaderState<V, F extends string> = {
 
 /** What a form tells the rules about its own fields. */
 export type ReaderSpec<V, F extends string> = {
-  /** A field's values after Clear (or after its document is replaced): a blank - or its default. */
+  /** A field's values once its document is replaced: a blank - or its default. */
   cleared: (field: F) => Partial<V>;
   /** Two values that mean the same (an amount grouped on blur): an edit that is no change. */
   same?: (field: F, before: V, after: V) => boolean;
@@ -331,22 +331,6 @@ function without<V, F extends string>(
     next = { ...next, [key]: set };
   }
   return next;
-}
-
-/** Clear: a suggested field goes back to blank or its default, unmarked (only for a field still marked). */
-export function cleared<V, F extends string>(
-  state: ReaderState<V, F>,
-  field: NoInfer<F>,
-  spec: ReaderSpec<V, F>,
-): ReaderState<V, F> {
-  if (!state.marks[field]) return state;
-  const marks = { ...state.marks };
-  delete marks[field];
-  return without(
-    { ...state, values: { ...state.values, ...spec.cleared(field) }, marks },
-    field,
-    "checks",
-  );
 }
 
 /**

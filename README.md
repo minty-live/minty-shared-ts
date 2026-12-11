@@ -268,7 +268,7 @@ suggestions (owner, 2026-11-04) - Petty Cash's Add New Expense and Payment Reque
 - `core`: the answer (`suggestionsOf`, `failureOf`), a session latch per reader
   (`createReaderLatch(key)`: a `disabled` answer keeps that reader out of the way for the tab), the
   reading copy (`readingCopy`: a photo shrunk to 2000px for READING only - saving sends the
-  original), and the rules around a form's own values (`readerState`, `edited`, `cleared`,
+  original), and the rules around a form's own values (`readerState`, `edited`,
   `usedNote`, `withoutSuggestions`, `fillable`). Never overwrite the person; a field still at its
   untouched default counts as empty (`touched`; `touchOnSame` for a form with defaults).
 - `useDocumentReader({ post, field, latch, onSuggestions })`: one read at a time, cancellable, and
@@ -302,7 +302,8 @@ onManual })` draws it (a status, never an alert) with "Try again" (`TRY_AGAIN`) 
   `SuggestedLine` (2026-11-25, the user): the sparkle at the start, the sentence wrapping beside it
   and (until v0.64.2) Clear after its last word. v0.64.2 (the user, 2026-12-11): **no Clear** - the
   line is the sentence (and Confirm where the form puts it there); a person empties or changes the
-  field themselves, and typing in it takes the suggestion away (`clearLabel`/`onClear` are gone).
+  field themselves, and typing in it takes the suggestion away (`clearLabel`/`onClear` are gone;
+  v0.64.4: the `cleared` function too - a form's spec keeps `cleared` for another document).
   v0.46 (the owner, 2026-12-02): with `onConfirm` it draws **Confirm** as underlined words (a 44px
   `::before`, 4px up and 20px down) - on its own line under the sentence on a phone, at the line's
   end from `sm` - named by `confirmLabel` ("Confirm the amount"; a form's own submit may be called
@@ -368,7 +369,7 @@ onManual })` draws it (a status, never an alert) with "Try again" (`TRY_AGAIN`) 
   description and its account, a supplier not on the list); `outlineOf(state, field)` /
   `outlineRing(state, field)` give `empty`, `check`, `suggested` (`SUGGESTED_RING`, teal) or none,
   and `SuggestedLine`'s `tone="check"` writes its line (`PLEASE_CHECK`) in the warning ink. An
-  edit takes a field's outline away, Clear its orange, a used note its red, and another document
+  edit (emptying the field too) takes a field's outline away, a used note its red, and another document
   all of them. `ReaderState.empties`/`checks` are optional, so an older L1 draft still reads.
 - v0.34 (owner, 2026-11-24): `rateText(exchange, code)` writes a rate as "1 {stronger} = n
   {weaker}", n always 1 or more, 2 decimals rounded - "1 USD = 7.85 HKD", "1 HKD = 7.43 PHP",
