@@ -9,6 +9,7 @@
  */
 
 export { Button, buttonClass, type ButtonKind } from "./Button";
+export { DatePicker, type DatePickerProps } from "./DatePicker";
 export { EmptyState } from "./EmptyState";
 export { Field, inputClass } from "./Field";
 export { FilterChip } from "./FilterChip";

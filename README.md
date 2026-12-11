@@ -234,6 +234,15 @@ of the address as soon as it reads it, so a reload, Back or a restored tab goes 
 tab (the user, 2026-12-01). `redeemHandoffCode` rejects with `HandoffCodeRefused` (`status`: 400,
 403, or 0 with no answer).
 
+v0.65: `DatePicker` - the calendar dropdown for a day, moved from minty-onboarding-web's
+`MintyDatePicker` (the user, 2026-12-11: the hub's Petty Cash Settings asks for the start date
+onboarding asked for). Unchanged behaviour (the trigger "05 Sep 2026", a month grid, Today and
+Clear, `minDate`/`maxDate` greying the days outside and stopping the arrows, Today never past
+`maxDate`, Escape or a click outside closes), now in the shared colour roles so it follows dark
+mode, with `id`, `aria-labelledby`, `aria-describedby`, `invalid` (the danger ring),
+`disabled` and `clearable` for a form field. minty-onboarding-web still draws its own copy until
+it moves to this one.
+
 v0.64.3: the upload box's tile and badge reflections are the Beta pill's blue (`SHINE_BAND`,
 `SHINE_BAND_BETA`; `status-info-ink`), not teal and white; the arrow stays link teal (the user,
 2026-12-11).
