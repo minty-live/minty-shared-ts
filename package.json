@@ -1,6 +1,6 @@
 {
   "name": "@minty/shared",
-  "version": "0.64.1",
+  "version": "0.64.2",
   "description": "Minty's shared TypeScript: design tokens, the sidebar, the Part 14 primitives, and the modules every Next.js app had a copy of.",
   "license": "UNLICENSED",
   "type": "module",

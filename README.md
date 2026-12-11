@@ -296,17 +296,19 @@ onManual })` draws it (a status, never an alert) with "Try again" (`TRY_AGAIN`) 
 - The classic-look pieces (v0.23: in the `colors.css` roles): `ReadingNotice`, `SuggestedLine`, `ReaderNote`,
   `ReadFailedLine`, `SUGGESTED_RING`, and (v0.22) `ReadButton`. Each app passes its own words.
   `SuggestedLine` (2026-11-25, the user): the sparkle at the start, the sentence wrapping beside it
-  and Clear after its last word, so a phone never puts the sparkle or Clear on a line alone; Clear's
-  44px tap area is its `::before` (4px up, so it never covers the field above, 20px down).
-  v0.46 (the owner, 2026-12-02): with `onConfirm` it draws **Confirm** in Clear's design (underlined
-  words, the same 44px `::before`) - on its own line under the sentence on a phone, at the line's
+  and (until v0.64.2) Clear after its last word. v0.64.2 (the user, 2026-12-11): **no Clear** - the
+  line is the sentence (and Confirm where the form puts it there); a person empties or changes the
+  field themselves, and typing in it takes the suggestion away (`clearLabel`/`onClear` are gone).
+  v0.46 (the owner, 2026-12-02): with `onConfirm` it draws **Confirm** as underlined words (a 44px
+  `::before`, 4px up and 20px down) - on its own line under the sentence on a phone, at the line's
   end from `sm` - named by `confirmLabel` ("Confirm the amount"; a form's own submit may be called
   Confirm). Forms give it to amber `check` lines only, where the read is unsure.
   v0.61 (the user, 2026-12-10): a text field's Confirm sits **inside its input** - `InFieldConfirm`
-  (absolute, `right-3`, the warning ink, underlined; its click stops propagating, so a date's
+  (absolute, `right-2`; v0.64.2, the user, 2026-12-11: an outline pill in the warning ink, never
+  underlined, its tint on hover; its click stops propagating, so a date's
   picker does not open) in a `relative` wrapper, the input given `IN_FIELD_CONFIRM_PADDING`
   (`pr-24`) while it shows - and the form passes `confirmInField` to `SuggestedLine`, which then
-  keeps the sentence and Clear only. A dropdown (Account Code) draws it just left of its arrow, and
+  keeps the sentence only. A dropdown (Account Code) draws it just left of its arrow, and
   the focus a press hands back to the box is quiet: it never opens the list (the apps' own boxes).
   v0.62 (the user, 2026-12-10): `AI_SUGGESTED_CHECK` ("AI suggested. Please check.") is the text of
   every suggestion line, teal or orange, in every app; `convertedShortText` ("USD 12.34 converted

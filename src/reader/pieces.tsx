@@ -140,15 +140,13 @@ export function ReadButton({
 /** The suggestion line's Confirm (the owner, 2026-12-02): on an amber "Please check" line only. */
 export const CONFIRM_LABEL = "Confirm";
 
-/** Clear and Confirm on a suggestion line: underlined words, 44px to tap through the ::before. */
+/** Confirm on a suggestion line: an underlined word, 44px to tap through the ::before. */
 const LINE_ACTION =
   "relative cursor-pointer whitespace-nowrap font-medium underline before:absolute before:-inset-x-2 before:-top-1 before:-bottom-5 hover:no-underline";
 
 export function SuggestedLine({
   id,
   text,
-  clearLabel,
-  onClear,
   tone = "suggested",
   onConfirm,
   confirmLabel = CONFIRM_LABEL,
@@ -156,11 +154,9 @@ export function SuggestedLine({
 }: {
   id: string;
   text: string;
-  clearLabel: string;
-  onClear: () => void;
   tone?: "suggested" | "check";
   /**
-   * Confirm (the owner, 2026-12-02), drawn as Clear is - under the sentence on a phone, at the
+   * Confirm (the owner, 2026-12-02), an underlined word - under the sentence on a phone, at the
    * line's end from sm: the suggestion is right, the form keeps the value and drops the marking
    * (`confirmed`). Forms give it to amber `check` lines only (the unsure reads). Without it, none.
    */
@@ -169,14 +165,14 @@ export function SuggestedLine({
   confirmLabel?: string;
   /**
    * The form draws Confirm itself, inside the input (`InFieldConfirm`, the user, 2026-12-10): the
-   * line keeps the sentence and Clear only. For text fields; selects keep Confirm on the line.
+   * line keeps the sentence only. For text fields; selects keep Confirm on the line.
    */
   confirmInField?: boolean;
 }) {
   const ink = tone === "check" ? "text-status-warning-ink" : "text-text-link";
-  // The sparkle stays at the start and the sentence wraps beside it, with Clear after its last word
-  // (the user, 2026-11-25: on a phone the sparkle and Clear each took a line of their own). Clear's
-  // 44px tap area is its ::before - 4px up, so it never covers the field above, 20px down.
+  // The sparkle stays at the start and the sentence wraps beside it (the user, 2026-11-25). No Clear
+  // (the user, 2026-12-11): a person empties or changes the field themselves, and typing in it takes
+  // the suggestion away.
   return (
     <div className={`mt-1.5 flex items-start gap-x-1.5 text-sm ${ink}`}>
       <svg
@@ -189,13 +185,10 @@ export function SuggestedLine({
       </svg>
       <div className="min-w-0 flex-1 sm:flex sm:items-start sm:gap-x-3">
         <p className="min-w-0 break-words">
-          <span id={id}>{text}</span>{" "}
-          <button type="button" onClick={onClear} aria-label={clearLabel} className={LINE_ACTION}>
-            Clear
-          </button>
+          <span id={id}>{text}</span>
         </p>
         {onConfirm && !confirmInField ? (
-          // Clear's design (the owner, 2026-12-02): its own line under the sentence on a phone,
+          // the owner, 2026-12-02: its own line under the sentence on a phone,
           // the line's end from sm
           <button
             type="button"
@@ -218,6 +211,13 @@ export function SuggestedLine({
  */
 export const IN_FIELD_CONFIRM_PADDING = "pr-24";
 
+/**
+ * An outline pill (the user, 2026-12-11: option B, no underline): the warning ink's border and text,
+ * its tint on hover. 26px tall; the ::before makes the tap area the input's 44px.
+ */
+const IN_FIELD_CONFIRM_CLASS =
+  "absolute right-2 top-1/2 z-10 -translate-y-1/2 cursor-pointer whitespace-nowrap rounded-full border border-status-warning-ink px-2.5 py-0.5 text-sm font-medium text-status-warning-ink before:absolute before:-inset-x-1 before:-inset-y-[9px] hover:bg-status-warning-bg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-border-focus";
+
 export function InFieldConfirm({
   onConfirm,
   confirmLabel = CONFIRM_LABEL,
@@ -234,7 +234,7 @@ export function InFieldConfirm({
         onConfirm();
       }}
       aria-label={confirmLabel}
-      className="absolute right-3 top-1/2 z-10 -translate-y-1/2 cursor-pointer whitespace-nowrap text-sm font-medium text-status-warning-ink underline before:absolute before:-inset-x-2 before:-inset-y-3 hover:no-underline"
+      className={IN_FIELD_CONFIRM_CLASS}
     >
       {CONFIRM_LABEL}
     </button>

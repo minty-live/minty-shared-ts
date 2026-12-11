@@ -503,8 +503,7 @@ describe("the classic pieces", () => {
     expect(screen.getByRole("button", { name: FILL_IN_MANUALLY })).toBeInTheDocument();
   });
 
-  it("draw the app's words, a 44px Clear and a polite failure line", async () => {
-    const clear = vi.fn();
+  it("draw the app's words with no Clear (the user, 2026-12-11) and a polite failure line", async () => {
     const use = vi.fn();
     render(
       <>
@@ -512,12 +511,7 @@ describe("the classic pieces", () => {
           title="Minty is reading the invoice details."
           detail="You can keep typing."
         />
-        <SuggestedLine
-          id="s1"
-          text="Suggested from the invoice. Check it before you submit."
-          clearLabel="Clear the suggested value for this field"
-          onClear={clear}
-        />
+        <SuggestedLine id="s1" text="Suggested from the invoice. Check it before you submit." />
         <ReaderNote
           text={'The invoice reads "<b>x</b>".'}
           action="Use the value from the invoice"
@@ -530,39 +524,19 @@ describe("the classic pieces", () => {
       "Minty is reading the invoice details.You can keep typing.",
       "I couldn't read this invoice. Enter the details yourself.",
     ]);
-    const button = screen.getByRole("button", { name: "Clear the suggested value for this field" });
-    // the phone wrap (the user, 2026-11-25): Clear follows the sentence in one text block, so a
-    // long line wraps as words, never the sparkle or Clear alone on a line
-    const sentence = screen.getByText("Suggested from the invoice. Check it before you submit.");
-    expect(sentence.parentElement).toBe(button.parentElement);
-    expect(sentence.parentElement).toHaveClass("min-w-0");
-    expect(button).toHaveClass("whitespace-nowrap");
-    // 44px to tap (20px line + 4 above + 20 below; 36 + 8 + 8 wide), never over the field above
-    expect(button).toHaveClass(
-      "relative",
-      "before:absolute",
-      "before:-top-1",
-      "before:-bottom-5",
-      "before:-inset-x-2",
-    );
-    await userEvent.click(button);
+    // the line is the sentence alone: a person clears the field themselves
+    expect(
+      screen.getByText("Suggested from the invoice. Check it before you submit."),
+    ).toHaveAttribute("id", "s1");
+    expect(screen.queryByRole("button", { name: /Clear/ })).toBeNull();
     await userEvent.click(screen.getByRole("button", { name: "Use the value from the invoice" }));
-    expect(clear).toHaveBeenCalledTimes(1);
     expect(use).toHaveBeenCalledTimes(1);
     expect(screen.getByText('The invoice reads "<b>x</b>".')).toBeInTheDocument(); // text, never markup
     expect(SUGGESTED_RING).toBe("ring-2 ring-border-selected ring-offset-1");
   });
 
   it("draw a field to check in the warning ink", () => {
-    render(
-      <SuggestedLine
-        id="s2"
-        text="Please check"
-        tone="check"
-        clearLabel="Clear"
-        onClear={vi.fn()}
-      />,
-    );
+    render(<SuggestedLine id="s2" text="Please check" tone="check" />);
     // the line (the sentence and its actions sit in an inner block since Confirm, 2026-12-02)
     expect(screen.getByText("Please check").closest("div")?.parentElement).toHaveClass(
       "text-status-warning-ink",
@@ -993,17 +967,9 @@ describe("confirming a suggestion (the owner, 2026-12-02)", () => {
     });
   });
 
-  it("draws Confirm as Clear is drawn: under the sentence on a phone, at the line's end from sm", async () => {
+  it("draws Confirm as an underlined word: under the sentence on a phone, at the line's end from sm", async () => {
     const confirm = vi.fn();
-    const { rerender } = render(
-      <SuggestedLine
-        id="s1"
-        text="Please check"
-        tone="check"
-        clearLabel="Clear"
-        onClear={vi.fn()}
-      />,
-    );
+    const { rerender } = render(<SuggestedLine id="s1" text="Please check" tone="check" />);
     expect(screen.queryByRole("button", { name: /Confirm/ })).toBeNull();
 
     rerender(
@@ -1011,18 +977,20 @@ describe("confirming a suggestion (the owner, 2026-12-02)", () => {
         id="s1"
         text="Please check"
         tone="check"
-        clearLabel="Clear"
-        onClear={vi.fn()}
         onConfirm={confirm}
         confirmLabel="Confirm the amount"
       />,
     );
     const button = screen.getByRole("button", { name: "Confirm the amount" });
-    const clear = screen.getByRole("button", { name: "Clear" });
     expect(CONFIRM_LABEL).toBe("Confirm");
     expect(button).toHaveTextContent("Confirm");
-    // the owner, 2026-12-02: "the same design as Clear" - every class Clear has, its 44px area too
-    for (const name of Array.from(clear.classList)) expect(button).toHaveClass(name);
+    // an underlined word with a 44px tap area (the owner, 2026-12-02)
+    expect(button).toHaveClass(
+      "underline",
+      "whitespace-nowrap",
+      "before:absolute",
+      "before:-inset-x-2",
+    );
     // a phone: its own line under the sentence (outside the sentence's paragraph); sm: the line's end
     const sentence = screen.getByText("Please check");
     expect(sentence.parentElement).not.toContainElement(button);
@@ -1044,18 +1012,19 @@ describe("confirming a suggestion (the owner, 2026-12-02)", () => {
           id="s1"
           text="Please check"
           tone="check"
-          clearLabel="Clear"
-          onClear={vi.fn()}
           onConfirm={confirm}
           confirmInField
         />
       </div>,
     );
-    // one Confirm only - the line's is dropped; Clear stays
+    // one Confirm only - the line's is dropped; no Clear (the user, 2026-12-11)
     const buttons = screen.getAllByRole("button", { name: /Confirm/ });
     expect(buttons).toHaveLength(1);
-    expect(screen.getByRole("button", { name: "Clear" })).toBeInTheDocument();
-    expect(buttons[0]).toHaveClass("absolute", "right-3");
+    expect(screen.queryByRole("button", { name: "Clear" })).toBeNull();
+    expect(buttons[0]).toHaveClass("absolute", "right-2");
+    // an outline pill, never underlined (the user, 2026-12-11)
+    expect(buttons[0]).toHaveClass("rounded-full", "border", "border-status-warning-ink");
+    expect(buttons[0]).not.toHaveClass("underline");
     expect(buttons[0].parentElement).toContainElement(screen.getByLabelText("Description"));
     expect(IN_FIELD_CONFIRM_PADDING).toBe("pr-24");
     await userEvent.click(buttons[0]);
