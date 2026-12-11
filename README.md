@@ -234,6 +234,11 @@ of the address as soon as it reads it, so a reload, Back or a restored tab goes 
 tab (the user, 2026-12-01). `redeemHandoffCode` rejects with `HandoffCodeRefused` (`status`: 400,
 403, or 0 with no answer).
 
+v0.64.1: with `mintyText`, the old button's reflection sweeps `UploadBox`'s tile (teal,
+`SHINE_BAND`) and, white and in step, its sparkle badge (`SHIMMER_BAND_LIGHT`) - `animate-minty-shine`,
+1.35 s across every 3 s, none under reduced motion (the user, 2026-12-11: "with reflection like
+before ... have this whole thing sparkle"). The bands are `ui/shimmer.ts` (`shimmerBand(color, peak)`).
+
 v0.64: with `mintyText`, `UploadBox` draws the Beta pill after its title (outside the title's id,
 so the box is still named by the title) and the tile's sparkle twinkles (`animate-minty-sparkle`,
 none under reduced motion) - the user, 2026-12-10, who removed the apps' "Read with Minty" button.

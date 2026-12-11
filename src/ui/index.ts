@@ -29,6 +29,7 @@ export { Skeleton } from "./Skeleton";
 export { StatusPill } from "./StatusPill";
 export { TONE_CLASS, type StatusTone } from "./statusTone";
 export { BETA_LABEL, BetaPill } from "./BetaPill";
+export { SHINE_BAND, SHIMMER_BAND, SHIMMER_BAND_LIGHT, shimmerBand } from "./shimmer";
 export { UploadBox } from "./UploadBox";
 
 /**

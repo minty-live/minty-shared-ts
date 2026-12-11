@@ -8,6 +8,7 @@
  */
 
 import { BetaPill } from "../ui/BetaPill";
+import { SHIMMER_BAND } from "../ui/shimmer";
 import { outlineOf, type ReaderState } from "./core";
 
 /** AI reading is Beta: the pill and its word live in `ui/BetaPill` (the upload box draws it too). */
@@ -66,15 +67,6 @@ export function ReadingNotice({ title, detail }: { title: string; detail: string
     </div>
   );
 }
-
-/** The band that sweeps across the read button (onboarding's Auto Fill nudge, `minty-shimmer`). */
-const SHIMMER_BAND = {
-  backgroundImage:
-    "linear-gradient(105deg, transparent 28%, color-mix(in oklab, var(--color-border-focus) 22%, transparent) 40%, color-mix(in oklab, var(--color-border-focus) 50%, transparent) 50%, color-mix(in oklab, var(--color-border-focus) 22%, transparent) 60%, transparent 72%)",
-  backgroundSize: "250% 100%",
-  backgroundRepeat: "no-repeat",
-  backgroundPosition: "160% 0",
-};
 
 /**
  * "Read with Minty" (the user, 2026-12-07): the second way into a read, beside attaching a file in

@@ -52,6 +52,9 @@
      a light band sweeps across it every 4 s, and its sparkle dims and turns now and then */
   --animate-minty-shimmer: minty-shimmer 4s ease-in-out 0.2s infinite;
   --animate-minty-sparkle: minty-sparkle 4.5s ease-in-out infinite;
+  /* the upload box's tile and badge (the user, 2026-12-11: "with reflection like before", stronger):
+     the same band, slower across a small tile and more often - 1.35 s across, every 3 s */
+  --animate-minty-shine: minty-shine 3s ease-in-out infinite;
 
   @keyframes minty-pop {
     from {
@@ -109,6 +112,16 @@
       background-position: 160% 0;
     }
     30%,
+    100% {
+      background-position: -60% 0;
+    }
+  }
+
+  @keyframes minty-shine {
+    0% {
+      background-position: 160% 0;
+    }
+    45%,
     100% {
       background-position: -60% 0;
     }

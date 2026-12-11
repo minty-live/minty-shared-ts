@@ -7,6 +7,9 @@
  * drag and drop · <formats>". One look for every upload box in Petty Cash and Payment Request.
  * v0.64 (the user, 2026-12-10): with the sentence, a Beta pill after the title and the sparkle
  * twinkling; the apps' "Read with Minty" button is gone (attaching here already reads).
+ * v0.64.1 (the user, 2026-12-11: "with reflection like before ... have this whole thing sparkle"):
+ * the old button's reflection sweeps the tile and, white and in step, the badge
+ * (`animate-minty-shine`: slower across the small tile than the button's, every 3 s).
  *
  * The whole box is the button: a click, Enter or Space calls `onOpen` (the app opens its own file
  * input, which it keeps - Petty Cash's stays in the page while the box is hidden); files dropped
@@ -16,7 +19,15 @@
  * Styled only with the semantic roles of `@minty/shared/tokens.css`, so Light and Dark follow.
  */
 
-import { useId, useState, type DragEvent, type ReactNode, type Ref } from "react";
+import { SHINE_BAND, SHIMMER_BAND_LIGHT } from "./shimmer";
+import {
+  useId,
+  useState,
+  type CSSProperties,
+  type DragEvent,
+  type ReactNode,
+  type Ref,
+} from "react";
 
 import { BetaPill } from "./BetaPill";
 
@@ -115,7 +126,9 @@ export function UploadBox({
       className={`relative flex min-w-0 cursor-pointer items-center gap-4 rounded-xl border-2 p-4 text-left transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-border-focus sm:gap-5 sm:p-6 ${look} ${disabled ? "cursor-not-allowed opacity-60" : ""}`}
     >
       <span className="relative shrink-0" aria-hidden="true">
-        <span className="flex h-14 w-14 items-center justify-center rounded-xl border border-border-subtle bg-surface-card shadow-sm sm:h-16 sm:w-16">
+        <span className="relative isolate flex h-14 w-14 items-center justify-center overflow-hidden rounded-xl border border-border-subtle bg-surface-card shadow-sm sm:h-16 sm:w-16">
+          {/* the reflection sweeps the tile while a reader can read (the user, 2026-12-11) */}
+          {mintyText ? <Shine style={SHINE_BAND} /> : null}
           <svg
             className="h-6 w-6 text-text-link"
             viewBox="0 0 24 24"
@@ -131,8 +144,9 @@ export function UploadBox({
         {mintyText ? (
           <span
             data-testid="upload-box-sparkle"
-            className="absolute -right-2 -top-2 flex h-6 w-6 items-center justify-center rounded-full bg-action-primary"
+            className="absolute -right-2 -top-2 isolate flex h-6 w-6 items-center justify-center overflow-hidden rounded-full bg-action-primary"
           >
+            <Shine style={SHIMMER_BAND_LIGHT} />
             {/* the AI mark twinkles (the user, 2026-12-10: "make it blink/animate"); still for
                 anyone who turns motion off */}
             <svg
@@ -165,5 +179,17 @@ export function UploadBox({
       </span>
       {children}
     </div>
+  );
+}
+
+/** A reflection sweeping its parent every 3 s, in step with the others; none under reduced motion. */
+function Shine({ style }: { style: CSSProperties }) {
+  return (
+    <span
+      data-shimmer
+      aria-hidden="true"
+      style={style}
+      className="pointer-events-none absolute inset-0 -z-10 animate-minty-shine motion-reduce:hidden"
+    />
   );
 }

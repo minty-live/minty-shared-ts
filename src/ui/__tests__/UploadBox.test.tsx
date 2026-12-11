@@ -59,6 +59,16 @@ describe("UploadBox (the user's design, 2026-12-10)", () => {
     expect(el).toHaveAccessibleName("Upload a receipt");
   });
 
+  it("the reflection sweeps the tile and the badge, none under reduced motion (2026-12-11)", () => {
+    const { el } = box({ mintyText: MINTY });
+    const bands = el.querySelectorAll("[data-shimmer]");
+    expect(bands).toHaveLength(2);
+    bands.forEach((band) => {
+      expect(band).toHaveClass("animate-minty-shine", "motion-reduce:hidden");
+      expect(band).toHaveAttribute("aria-hidden", "true");
+    });
+  });
+
   it("the AI mark twinkles, and holds still for reduced motion", () => {
     box({ mintyText: MINTY });
     const mark = screen.getByTestId("upload-box-sparkle-mark");
@@ -71,6 +81,7 @@ describe("UploadBox (the user's design, 2026-12-10)", () => {
     expect(screen.queryByText(MINTY)).not.toBeInTheDocument();
     expect(screen.queryByTestId("upload-box-sparkle")).not.toBeInTheDocument();
     expect(screen.queryByText("Beta")).not.toBeInTheDocument();
+    expect(document.querySelector("[data-shimmer]")).toBeNull();
   });
 
   it("a click, Enter or Space opens the picker", async () => {
