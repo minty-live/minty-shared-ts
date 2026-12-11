@@ -6,6 +6,7 @@
  */
 
 export {
+  BOOKING_URL,
   ContactLauncher,
   type ContactLauncherProps,
   type ContactMessage,

@@ -475,7 +475,9 @@ its tick boxes link to the Legal centre.
 The cat at the bottom right of every app (owner, 2026-11-05). A click opens a pop-up on the cat
 ("Hi! How can I help?") listing the page's `actions` - minty-web's entity list puts "Create
 company" there instead of its old floating + - then "Talk to Minty", which opens a scripted chat,
-and "FAQ" (user, 2026-12-08), which opens the questions and answers in the same window
+"Book a call" (user, 2026-12-11), a link opening minty-www's Microsoft Bookings page
+(`BOOKING_URL`, the same address as minty-www's `siteConfig.bookingUrl` - change the two
+together) in a new tab, and "FAQ" (user, 2026-12-08), which opens the questions and answers in the same window
 (`ContactWindow`, the frame both share; `FaqPanel`): grouped, the app's own group first, one answer
 open at a time, and "Still need help? Talk to Minty" switching to the chat. The text is
 `@minty/shared/faq`, the same list minty-www's /resources/faq shows.

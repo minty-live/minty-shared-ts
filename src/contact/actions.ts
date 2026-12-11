@@ -9,12 +9,18 @@
 
 import { useEffect, useSyncExternalStore } from "react";
 
-/** An extra line in the cat's pop-up: a link (`href`) or a callback (`onSelect`). */
+/**
+ * An extra line in the cat's pop-up: a link (`href`; `newTab` opens it in a new tab - for a page
+ * outside the app) or a callback (`onSelect`).
+ */
 export type ContactAction = {
   id: string;
   label: string;
-  icon?: "add" | "chat" | "faq";
-} & ({ href: string; onSelect?: never } | { onSelect: () => void; href?: never });
+  icon?: "add" | "calendar" | "chat" | "faq";
+} & (
+  | { href: string; newTab?: boolean; onSelect?: never }
+  | { onSelect: () => void; href?: never; newTab?: never }
+);
 
 const registered = new Map<symbol, ContactAction[]>();
 let snapshot: ContactAction[] = [];

@@ -48,7 +48,7 @@ import { useLook, useSidebar } from "../sidebar/Sidebar";
 import { useRegisteredContactActions, type ContactAction } from "./actions";
 import { CAT_ANIMATED, CAT_STILL, CAT_TAB_RIGHT } from "./assets";
 import { ContactChat } from "./ContactChat";
-import { AddGlyph, ChatGlyph, CloseGlyph, FaqGlyph } from "./glyphs";
+import { AddGlyph, CalendarGlyph, ChatGlyph, CloseGlyph, FaqGlyph } from "./glyphs";
 import { FaqPanel } from "./FaqPanel";
 import { CONTACT_LOOK } from "./looks";
 import type { Topic } from "./rules";
@@ -109,6 +109,13 @@ export type ContactLauncherProps = {
    */
   loadEmail?: () => Promise<string | null>;
 };
+
+/**
+ * The public Microsoft Bookings page - minty-www's "Book a call" (its `siteConfig.bookingUrl`,
+ * owner 2026-12-11); the cat's "Book a call" opens it in a new tab. Change the two together.
+ */
+export const BOOKING_URL =
+  "https://bookings.cloud.microsoft/book/DailyMintyLimited@oliveandvinehk.com/";
 
 const SEND_FAILED = "We couldn't send your message just now. Try again in a moment.";
 const FOCUS_RING = "focus-visible:outline-2 focus-visible:outline-offset-2";
@@ -293,6 +300,8 @@ export function ContactLauncher({
       icon: "chat",
       onSelect: () => setPanel("chat"),
     },
+    // under Talk to Minty (user, 2026-12-11): minty-www's Bookings page, in a new tab
+    { id: "book", label: "Book a call", icon: "calendar", href: BOOKING_URL, newTab: true },
     { id: "faq", label: "FAQ", icon: "faq", onSelect: () => setPanel("faq") },
   ];
 
@@ -375,6 +384,8 @@ export function ContactLauncher({
                       <AddGlyph />
                     ) : line.icon === "faq" ? (
                       <FaqGlyph />
+                    ) : line.icon === "calendar" ? (
+                      <CalendarGlyph />
                     ) : (
                       <ChatGlyph />
                     )}
@@ -383,7 +394,14 @@ export function ContactLauncher({
                 </>
               );
               return line.href !== undefined ? (
-                <a key={line.id} href={line.href} role="menuitem" className={className}>
+                <a
+                  key={line.id}
+                  href={line.href}
+                  role="menuitem"
+                  {...(line.newTab ? { target: "_blank", rel: "noopener noreferrer" } : {})}
+                  onClick={() => setMenuOpen(false)}
+                  className={className}
+                >
                   {body}
                 </a>
               ) : (

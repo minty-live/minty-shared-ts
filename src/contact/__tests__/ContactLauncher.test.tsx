@@ -13,6 +13,7 @@ import { _setViewerLoaderForTests } from "../../lib/viewer";
 import { SidebarProvider } from "../../sidebar/Sidebar";
 import type { Look } from "../../sidebar/looks";
 import {
+  BOOKING_URL,
   CONTACT_ASSETS,
   CONTACT_LOOK,
   ContactLauncher,
@@ -180,6 +181,7 @@ describe("the cat", () => {
     expect(items.map((i) => i.textContent || i.getAttribute("aria-label"))).toEqual([
       "Create entity",
       "Talk to Minty",
+      "Book a call",
       "FAQ",
       "Tuck Minty away",
     ]);
@@ -190,6 +192,8 @@ describe("the cat", () => {
     expect(items[2]).toHaveFocus();
     await userEvent.keyboard("{ArrowDown}");
     expect(items[3]).toHaveFocus();
+    await userEvent.keyboard("{ArrowDown}");
+    expect(items[4]).toHaveFocus();
     await userEvent.keyboard("{ArrowDown}");
     expect(items[0]).toHaveFocus();
 
@@ -446,7 +450,7 @@ describe("a page's own lines", () => {
     expect(create).toHaveAttribute("href", "/entity/create");
     expect(
       screen.getAllByRole("menuitem").map((i) => i.textContent || i.getAttribute("aria-label")),
-    ).toEqual(["Create entity", "Talk to Minty", "FAQ", "Tuck Minty away"]);
+    ).toEqual(["Create entity", "Talk to Minty", "Book a call", "FAQ", "Tuck Minty away"]);
 
     view.rerender(
       <SidebarProvider look="classic">
@@ -742,6 +746,35 @@ describe("the chat", () => {
   });
 });
 
+describe("Book a call (user, 2026-12-11)", () => {
+  it("sits under Talk to Minty and opens minty-www's Bookings page in a new tab", async () => {
+    show();
+    await userEvent.click(await cat());
+    const lines = screen
+      .getAllByRole("menuitem")
+      .map((item) => item.textContent)
+      .filter(Boolean);
+    expect(lines.indexOf("Book a call")).toBe(lines.indexOf("Talk to Minty") + 1);
+    const book = screen.getByRole("menuitem", { name: "Book a call" });
+    expect(book.tagName).toBe("A");
+    expect(book).toHaveAttribute("href", BOOKING_URL);
+    expect(BOOKING_URL).toBe(
+      "https://bookings.cloud.microsoft/book/DailyMintyLimited@oliveandvinehk.com/",
+    );
+    expect(book).toHaveAttribute("target", "_blank");
+    expect(book).toHaveAttribute("rel", "noopener noreferrer");
+  });
+
+  it("closes the pop-up when picked", async () => {
+    show();
+    await userEvent.click(await cat());
+    const book = screen.getByRole("menuitem", { name: "Book a call" });
+    book.addEventListener("click", (e) => e.preventDefault());
+    await userEvent.click(book);
+    expect(screen.queryByRole("menu")).toBeNull();
+  });
+});
+
 describe("the FAQ (user, 2026-12-08)", () => {
   const groupsIn = (view: View) =>
     view.getAllByRole("heading", { level: 3 }).map((h: HTMLElement) => h.textContent);
@@ -761,7 +794,7 @@ describe("the FAQ (user, 2026-12-08)", () => {
       .getAllByRole("menuitem")
       .map((item) => item.textContent)
       .filter(Boolean);
-    expect(lines.slice(-2)).toEqual(["Talk to Minty", "FAQ"]);
+    expect(lines.slice(-3)).toEqual(["Talk to Minty", "Book a call", "FAQ"]);
   });
 
   it("opens in Minty's window, grouped, the first question focused", async () => {
