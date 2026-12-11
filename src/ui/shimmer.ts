@@ -18,8 +18,11 @@ export function shimmerBand(color: string, peak = 50): CSSProperties {
 /** The teal reflection: the read button's, and the upload box's white tile (the user, 2026-12-11). */
 export const SHIMMER_BAND = shimmerBand("var(--color-border-focus)");
 
-/** The upload box's tile: the teal reflection, a little stronger on its small white square. */
-export const SHINE_BAND = shimmerBand("var(--color-border-focus)", 65);
+/** The upload box's tile: the Beta pill's blue, as its badge (the user, 2026-12-11; teal before). */
+export const SHINE_BAND = shimmerBand("var(--color-status-info-ink)", 55);
 
-/** A white reflection, for a teal surface such as the upload box's sparkle badge. */
-export const SHIMMER_BAND_LIGHT = shimmerBand("white", 80);
+/** A white reflection, for a teal surface (`action-on-primary`, white in both themes). */
+export const SHIMMER_BAND_LIGHT = shimmerBand("var(--color-action-on-primary)", 80);
+
+/** The upload box's sparkle badge: the Beta pill's blue (the user, 2026-12-11, option 4). */
+export const SHINE_BAND_BETA = shimmerBand("var(--color-status-info-ink)", 85);

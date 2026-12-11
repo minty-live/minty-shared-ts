@@ -9,7 +9,9 @@
  * twinkling; the apps' "Read with Minty" button is gone (attaching here already reads).
  * v0.64.1 (the user, 2026-12-11: "with reflection like before ... have this whole thing sparkle"):
  * the old button's reflection sweeps the tile and, white and in step, the badge
- * (`animate-minty-shine`: slower across the small tile than the button's, every 3 s).
+ * (`animate-minty-shine`: slower across the small tile than the button's, every 3 s). v0.64.3 (the
+ * user, 2026-12-11): the tile's and the badge's reflections are the Beta pill's blue (teal and
+ * white before), so the two flash as one; the arrow stays link teal.
  *
  * The whole box is the button: a click, Enter or Space calls `onOpen` (the app opens its own file
  * input, which it keeps - Petty Cash's stays in the page while the box is hidden); files dropped
@@ -19,7 +21,7 @@
  * Styled only with the semantic roles of `@minty/shared/tokens.css`, so Light and Dark follow.
  */
 
-import { SHINE_BAND, SHIMMER_BAND_LIGHT } from "./shimmer";
+import { SHINE_BAND, SHINE_BAND_BETA } from "./shimmer";
 import {
   useId,
   useState,
@@ -130,6 +132,7 @@ export function UploadBox({
           {/* the reflection sweeps the tile while a reader can read (the user, 2026-12-11) */}
           {mintyText ? <Shine style={SHINE_BAND} /> : null}
           <svg
+            data-testid="upload-box-arrow"
             className="h-6 w-6 text-text-link"
             viewBox="0 0 24 24"
             fill="none"
@@ -146,7 +149,7 @@ export function UploadBox({
             data-testid="upload-box-sparkle"
             className="absolute -right-2 -top-2 isolate flex h-6 w-6 items-center justify-center overflow-hidden rounded-full bg-action-primary"
           >
-            <Shine style={SHIMMER_BAND_LIGHT} />
+            <Shine style={SHINE_BAND_BETA} />
             {/* the AI mark twinkles (the user, 2026-12-10: "make it blink/animate"); still for
                 anyone who turns motion off */}
             <svg

@@ -63,10 +63,18 @@ describe("UploadBox (the user's design, 2026-12-10)", () => {
     const { el } = box({ mintyText: MINTY });
     const bands = el.querySelectorAll("[data-shimmer]");
     expect(bands).toHaveLength(2);
+    // both bands are the Beta pill's blue (the user, 2026-12-11)
+    expect(bands[0].getAttribute("style")).toContain("--color-status-info-ink");
+    expect(bands[1].getAttribute("style")).toContain("--color-status-info-ink");
     bands.forEach((band) => {
       expect(band).toHaveClass("animate-minty-shine", "motion-reduce:hidden");
       expect(band).toHaveAttribute("aria-hidden", "true");
     });
+  });
+
+  it("the arrow stays link teal, with or without a reader (the user, 2026-12-11)", () => {
+    box({ mintyText: MINTY });
+    expect(screen.getByTestId("upload-box-arrow")).toHaveClass("text-text-link");
   });
 
   it("the AI mark twinkles, and holds still for reduced motion", () => {
