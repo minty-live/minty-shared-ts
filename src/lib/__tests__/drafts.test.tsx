@@ -9,6 +9,7 @@ const settle = () =>
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
+  clearDraftsForForm,
   clearDraftsForUser,
   DRAFT_MAX_AGE_MS,
   DRAFT_MAX_FILE_BYTES,
@@ -304,6 +305,51 @@ describe("signing out and sweeping", () => {
     const bobKey = draftKey(BOB, "pc.sales", "2026-11-20");
     expect(window.localStorage.getItem(bobKey)).not.toBeNull();
     expect(files.data.has(bobKey)).toBe(true);
+  });
+
+  it("clearDraftsForForm removes that form's drafts for everyone, files included, and nothing else", async () => {
+    const put = async (scope: DraftScope, form: string, record: string) => {
+      const key = draftKey(scope, form, record);
+      writeDraft(key, {
+        v: 1,
+        form,
+        record,
+        shape: 1,
+        userId: scope.userId,
+        entityId: scope.entityId,
+        savedAt: Date.now(),
+        basedOn: null,
+        value: {},
+        files: [],
+        missing: [],
+      });
+      await files.put(key, [new File(["a"], "a.pdf")]);
+      return key;
+    };
+    const gone = [
+      await put(ANN, "subscription.cancel", "e-1"),
+      await put(BOB, "subscription.cancel", "e-2"),
+      await put({ userId: "u-cat", entityId: null }, "subscription.cancel", "e-3"),
+    ];
+    const kept = [
+      await put(ANN, "pc.sales", "2026-11-20"),
+      await put(ANN, "subscription.cancelX", "e-1"),
+      await put(BOB, "pc.sales", "subscription.cancel"),
+    ];
+    await clearDraftsForForm("subscription.cancel");
+    for (const key of gone) {
+      expect(window.localStorage.getItem(key)).toBeNull();
+      expect(files.data.has(key)).toBe(false);
+    }
+    for (const key of kept) {
+      expect(window.localStorage.getItem(key)).not.toBeNull();
+      expect(files.data.has(key)).toBe(true);
+    }
+  });
+
+  it("clearDraftsForForm with nothing kept resolves quietly", async () => {
+    await expect(clearDraftsForForm("subscription.cancel")).resolves.toBeUndefined();
+    expect(window.localStorage.length).toBe(0);
   });
 
   it("the sweep drops old and unreadable drafts and files no draft names", async () => {

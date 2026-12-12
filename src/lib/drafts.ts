@@ -14,7 +14,8 @@
  *   is checked again on read, so a shared computer never shows one person's draft to another.
  * - Removed on the form's own successful Save (`clear`), when stale (`discard`), after 7 days, and
  *   on an explicit sign-out (`clearDraftsForUser`) - NOT on the 60-minute session expiry, which is
- *   one of the things it exists to survive.
+ *   one of the things it exists to survive. A form that stops keeping drafts removes what it left
+ *   with `clearDraftsForForm`.
  * - `basedOn` is the record's version when the draft was taken (a Petty Cash report's
  *   `edit_version`, a bill's `updated_at`, or `fingerprint(loaded values)`): if the record changed
  *   since, the offer is `stale` and is dropped, never put back over someone's save.
@@ -241,8 +242,24 @@ let swept = false;
  */
 export function clearDraftsForUser(userId: string, timeoutMs = 500): Promise<void> {
   const prefix = userPrefix(userId);
-  const keys = draftKeys().filter((k) => k.startsWith(prefix));
-  for (const key of keys) {
+  return clearMatching((k) => k.startsWith(prefix), timeoutMs);
+}
+
+/**
+ * A form that no longer keeps drafts: every draft it left in this browser goes, whoever's it was,
+ * files included. Resolves within `timeoutMs`, like `clearDraftsForUser`.
+ */
+export function clearDraftsForForm(form: string, timeoutMs = 500): Promise<void> {
+  const name = part(form);
+  // {user}:{entity}:{form}:{record} after the prefix; every part is encoded, so ":" splits cleanly
+  return clearMatching(
+    (k) => k.startsWith(PREFIX) && k.slice(PREFIX.length).split(":")[2] === name,
+    timeoutMs,
+  );
+}
+
+function clearMatching(match: (key: string) => boolean, timeoutMs: number): Promise<void> {
+  for (const key of draftKeys().filter(match)) {
     try {
       storage()?.removeItem(key);
     } catch {
@@ -251,9 +268,7 @@ export function clearDraftsForUser(userId: string, timeoutMs = 500): Promise<voi
   }
   const files = fileStore
     .keys()
-    .then((all) =>
-      Promise.all(all.filter((k) => k.startsWith(prefix)).map((k) => fileStore.remove(k))),
-    )
+    .then((all) => Promise.all(all.filter(match).map((k) => fileStore.remove(k))))
     .then(() => undefined)
     .catch(() => undefined);
   return Promise.race([files, new Promise<void>((resolve) => setTimeout(resolve, timeoutMs))]);

@@ -429,7 +429,8 @@ drops it silently - never put back over someone's save.
   a page load), and on an explicit sign-out (`clearDraftsForUser`, within 500 ms) - NOT on the
   60-minute session expiry, which it exists to survive. A sign-out in one app cannot reach
   another app's storage (another origin): those drafts are that same person's only and go after
-  7 days.
+  7 days. A form that stops keeping drafts removes what it left, for everyone in that browser, with
+  `clearDraftsForForm(form)` (v0.68; within 500 ms) - the app calls it once a page load.
 - Limits: 256 KB of JSON; files 10 MB each, 25 MB a draft (more is named in `missing` and
   simply not restored - the user, 2026-11-24: no message). A storage failure (quota, private mode, IndexedDB
   blocked) never breaks the form and never toasts: `console.error("Draft not kept", ...)` once.
