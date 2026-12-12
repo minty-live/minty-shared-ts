@@ -178,20 +178,68 @@ describe("the packaged sidebar", () => {
     expect(await screen.findByText("the profile slot")).toBeInTheDocument();
   });
 
-  it("draws a company's module sections only inside a company, and only the modules it has", async () => {
+  // Every module is always shown inside a company (the user, 2026-12-12): one the company has not
+  // activated keeps its heading, its icon goes grey, and instead of its pages it offers Activate,
+  // which leads to Manage subscriptions.
+  it("draws every module inside a company; one not activated is grey with Activate", async () => {
     host.setEntity("e1", "Acme");
     host.setCurrent(null);
     host.setModules({ pettyCash: true, billing: false });
     at("/entity/abcd1234/acme");
-    render(app());
+    render(app(ADMIN));
     await open();
 
-    expect(screen.getByRole("group", { name: "Petty Cash" })).toBeInTheDocument();
-    expect(screen.queryByRole("group", { name: "Payment Request" })).not.toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Settings" })).toBeInTheDocument();
-    // its heading in the module's amber, as Payment Request's is in its blue (the user, 2026-11-23)
     const pettyGroup = screen.getByRole("group", { name: "Petty Cash" });
+    expect(within(pettyGroup).getByRole("link", { name: "Dashboard" })).toBeInTheDocument();
+    expect(within(pettyGroup).queryByRole("link", { name: /Activate/ })).toBeNull();
+    // its heading in the module's amber, as Payment Request's is in its blue (the user, 2026-11-23)
     expect(within(pettyGroup).getByText("Petty Cash")).toHaveClass("text-module-pettycash-ink");
+
+    const paymentGroup = screen.getByRole("group", { name: "Payment Request" });
+    expect(within(paymentGroup).queryByRole("link", { name: "Bills" })).toBeNull();
+    expect(
+      within(paymentGroup).getByRole("link", { name: "Activate Payment Request" }),
+    ).toHaveAttribute("href", "/subscription");
+    expect(paymentGroup.querySelector("img")).toHaveClass("grayscale");
+    expect(pettyGroup.querySelector("img")).not.toHaveClass("grayscale");
+    expect(screen.getByRole("link", { name: "Settings" })).toBeInTheDocument();
+  });
+
+  it("offers Activate for Petty Cash too, and closes the menu on the way", async () => {
+    host.setEntity("e1", "Acme");
+    host.setCurrent(null);
+    host.setModules({ pettyCash: false, billing: true });
+    at("/entity/abcd1234/acme");
+    render(app(ADMIN));
+    await open();
+
+    const pettyGroup = screen.getByRole("group", { name: "Petty Cash" });
+    expect(within(pettyGroup).queryByRole("link", { name: "Dashboard" })).toBeNull();
+    expect(within(pettyGroup).queryByRole("link", { name: "Reports" })).toBeNull();
+    const activate = within(pettyGroup).getByRole("link", { name: "Activate Petty Cash" });
+    expect(activate).toHaveTextContent("Activate");
+    expect(
+      within(screen.getByRole("group", { name: "Payment Request" })).getByRole("link", {
+        name: "Bills",
+      }),
+    ).toBeInTheDocument();
+
+    activate.addEventListener("click", (e) => e.preventDefault());
+    await userEvent.click(activate);
+    await waitFor(() => expect(menu()).not.toBeInTheDocument());
+  });
+
+  it("shows a module not activated without Activate to someone who cannot manage subscriptions", async () => {
+    host.setEntity("e1", "Acme");
+    host.setCurrent(null);
+    host.setModules({ pettyCash: true, billing: false });
+    at("/entity/abcd1234/acme");
+    render(app({ name: "Cass Cashier", initials: "CC", can_view_subscriptions: false }));
+    await open();
+
+    const paymentGroup = screen.getByRole("group", { name: "Payment Request" });
+    expect(paymentGroup.querySelector("img")).toHaveClass("grayscale");
+    expect(within(paymentGroup).queryByRole("link")).toBeNull();
   });
 
   it("sets the Petty Cash heading in the module's amber in both looks (the user, 2026-11-23)", () => {

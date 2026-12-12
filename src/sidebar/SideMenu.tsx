@@ -11,8 +11,9 @@
  * Top to bottom: the Minty mark; THE PERSON (avatar + name), which switches the sidebar to My
  * Profile (the header's initials open it there directly); Select Company; Manage subscriptions
  * (only for a viewer whose `can_view_subscriptions` is true - admins, accountants and subscribers,
- * v0.19); then, INSIDE A COMPANY only (02-D), its Petty
- * Cash and Payment Request sections; the cat, above the last group (the user's rule); and
+ * v0.19); then, INSIDE A COMPANY only (02-D), its Petty Cash and Payment Request sections - both
+ * always (v0.67, the user 2026-12-12): a module the company has not activated keeps its heading,
+ * its icon grey, and offers Activate (to Manage subscriptions) in place of its pages; the cat, above the last group (the user's rule); and
  * Settings (inside a company only - never on the entity list) and Logout.
  *
  * Every `src="/menu/..."` below is served from the CONSUMER's `public/` - Next cannot serve a
@@ -33,7 +34,7 @@ export type MenuContext = {
   /**
    * Which modules the company has, when the page knows better than the token (the module
    * settings page reads them fresh). Omitted, the token's claims decide. A module that is off
-   * gets no section.
+   * keeps its section, greyed, with Activate in place of its pages.
    */
   modules?: ModuleAccess;
   /** The person looking, when the page already knows them; else read once per token. */
@@ -134,6 +135,7 @@ function ModuleHeading({
   tone,
   icon,
   iconBox,
+  active,
   look: L,
 }: {
   look: SidebarLookClasses;
@@ -141,17 +143,48 @@ function ModuleHeading({
   tone: string;
   icon: { src: string; width: number; height: number };
   iconBox: string;
+  /** False when the company has not activated the module: its disc and icon go grey. */
+  active: boolean;
 }) {
   return (
     <div className={L.moduleHeading}>
       <p className={`${L.moduleTitle} ${tone}`}>{title}</p>
       <span
-        className={`flex size-[76px] shrink-0 items-center justify-center rounded-full ${iconBox}`}
+        className={`flex size-[76px] shrink-0 items-center justify-center rounded-full ${active ? iconBox : L.inactiveIconBox}`}
         aria-hidden
       >
-        <Image src={icon.src} alt="" width={icon.width} height={icon.height} unoptimized />
+        <Image
+          className={active ? undefined : L.inactiveIcon}
+          src={icon.src}
+          alt=""
+          width={icon.width}
+          height={icon.height}
+          unoptimized
+        />
       </span>
     </div>
+  );
+}
+
+/**
+ * A module the company has not activated (the user, 2026-12-12): one button, to Manage
+ * subscriptions, where it is started. Offered only to a viewer who may open that page.
+ */
+function ActivateLink({
+  look: L,
+  href,
+  module,
+  onNavigate,
+}: {
+  look: SidebarLookClasses;
+  href: string;
+  module: string;
+  onNavigate: () => void;
+}) {
+  return (
+    <a href={href} onClick={onNavigate} className={L.activate} aria-label={`Activate ${module}`}>
+      Activate
+    </a>
   );
 }
 
@@ -302,72 +335,81 @@ export function SideMenu({ modules, viewer, onClose, onProfile }: SideMenuProps)
         <Separator look={L} />
       </div>
 
-      {inCompany && (access.pettyCash || access.billing) ? (
+      {inCompany ? (
         <div className="flex flex-col">
-          {access.pettyCash ? (
-            <div className={L.pettyGroup} role="group" aria-label="Petty Cash">
-              <ModuleHeading
+          <div className={L.pettyGroup} role="group" aria-label="Petty Cash">
+            <ModuleHeading
+              look={L}
+              title="Petty Cash"
+              tone={L.pettyTone}
+              icon={{ src: "/menu/petty-cash.svg", width: 42, height: 45 }}
+              iconBox={L.pettyIconBox}
+              active={access.pettyCash}
+            />
+            {access.pettyCash ? (
+              <>
+                <MenuLink
+                  look={L}
+                  href={host.links.pettyCashDashboard()}
+                  current={current === "dashboard"}
+                  onNavigate={onClose}
+                  className={L.dashboard}
+                >
+                  <Image
+                    src="/menu/dashboard.svg"
+                    alt=""
+                    width={23}
+                    height={23}
+                    unoptimized
+                    aria-hidden
+                  />
+                  Dashboard
+                </MenuLink>
+                <MenuLink
+                  look={L}
+                  href={host.links.pettyCashReports(entityId)}
+                  current={current === "reports"}
+                  onNavigate={onClose}
+                  className={L.reports}
+                >
+                  <Image
+                    src="/menu/reports.svg"
+                    alt=""
+                    width={23}
+                    height={23}
+                    unoptimized
+                    aria-hidden
+                  />
+                  Reports
+                </MenuLink>
+              </>
+            ) : canViewSubscriptions ? (
+              <ActivateLink
                 look={L}
-                title="Petty Cash"
-                tone={L.pettyTone}
-                icon={{ src: "/menu/petty-cash.svg", width: 42, height: 45 }}
-                iconBox={L.pettyIconBox}
-              />
-              <MenuLink
-                look={L}
-                href={host.links.pettyCashDashboard()}
-                current={current === "dashboard"}
+                href={host.links.subscriptions()}
+                module="Petty Cash"
                 onNavigate={onClose}
-                className={L.dashboard}
-              >
-                <Image
-                  src="/menu/dashboard.svg"
-                  alt=""
-                  width={23}
-                  height={23}
-                  unoptimized
-                  aria-hidden
-                />
-                Dashboard
-              </MenuLink>
-              <MenuLink
-                look={L}
-                href={host.links.pettyCashReports(entityId)}
-                current={current === "reports"}
-                onNavigate={onClose}
-                className={L.reports}
-              >
-                <Image
-                  src="/menu/reports.svg"
-                  alt=""
-                  width={23}
-                  height={23}
-                  unoptimized
-                  aria-hidden
-                />
-                Reports
-              </MenuLink>
-            </div>
-          ) : null}
-          {access.pettyCash && access.billing ? (
-            <div className={L.moduleSeparator}>
-              <Separator look={L} />
-            </div>
-          ) : null}
-          {access.billing ? (
-            <div className={L.paymentGroup} role="group" aria-label="Payment Request">
-              <ModuleHeading
-                look={L}
-                title={
-                  <>
-                    Payment
-                    <br aria-hidden /> Request
-                  </>
-                }
-                tone={L.paymentTone}
-                icon={{ src: "/menu/payment-request.svg", width: 76, height: 76 }}
-                iconBox={L.paymentIconBox}
               />
+            ) : null}
+          </div>
+          <div className={L.moduleSeparator}>
+            <Separator look={L} />
+          </div>
+          <div className={L.paymentGroup} role="group" aria-label="Payment Request">
+            <ModuleHeading
+              look={L}
+              title={
+                <>
+                  Payment
+                  <br aria-hidden /> Request
+                </>
+              }
+              tone={L.paymentTone}
+              icon={{ src: "/menu/payment-request.svg", width: 76, height: 76 }}
+              iconBox={L.paymentIconBox}
+              active={access.billing}
+            />
+            {access.billing ? (
               <MenuLink
                 look={L}
                 href={host.links.bills()}
@@ -385,8 +427,15 @@ export function SideMenu({ modules, viewer, onClose, onProfile }: SideMenuProps)
                 />
                 Bills
               </MenuLink>
-            </div>
-          ) : null}
+            ) : canViewSubscriptions ? (
+              <ActivateLink
+                look={L}
+                href={host.links.subscriptions()}
+                module="Payment Request"
+                onNavigate={onClose}
+              />
+            ) : null}
+          </div>
         </div>
       ) : null}
 

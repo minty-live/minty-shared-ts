@@ -146,6 +146,13 @@ Minty Action #3CBCC3 with a white mark. v0.29 (the user, 2026-11-23): the Petty 
 #8A5606, and the sidebar's Petty Cash heading is set in it in both looks, as Payment Request's is
 in its blue.
 
+### Every module, activated or not (v0.67)
+
+Inside a company the menu always draws both modules (the user, 2026-12-12). One the company has
+not activated (`ModuleAccess` false) keeps its heading, its disc and icon go grey, and in place of
+its pages it offers **Activate**, to `links.subscriptions()` (Manage subscriptions) - only to a
+viewer who may see that page (`can_view_subscriptions`).
+
 ### The sidebar rail (opt-in)
 
 `<SidebarProvider rail>` keeps the menu on screen as a fixed 280px rail on the right from 1280px

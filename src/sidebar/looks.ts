@@ -69,6 +69,11 @@ export const SIDEBAR_LOOK = {
     paymentGroup: "mt-6 flex flex-col",
     paymentTone: "text-module-payment-ink",
     bills: "mt-7 gap-6 pl-4",
+    /** A module the company has not activated (2026-12-12): a grey disc, a grey icon, Activate. */
+    inactiveIconBox: "bg-surface-sunk",
+    inactiveIcon: "grayscale opacity-60",
+    activate:
+      "mt-4 flex min-h-11 w-full items-center justify-center rounded-md bg-action-primary text-label font-semibold text-action-on-primary transition-colors duration-100 hover:bg-action-primary-hover active:bg-action-primary-pressed focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-border-focus",
     spacer: "min-h-6 flex-1",
     cat: "flex shrink-0 justify-center pb-4",
     bottomLinks: "mt-4 flex flex-col gap-1",
@@ -126,6 +131,11 @@ export const SIDEBAR_LOOK = {
     paymentGroup: "mt-[30px] flex flex-col",
     paymentTone: "text-module-payment-ink",
     bills: "mt-[28px] min-h-[41px] gap-[25px] pl-[17px]",
+    /** A module the company has not activated (2026-12-12): a grey disc, a grey icon, Activate. */
+    inactiveIconBox: "bg-surface-sunk",
+    inactiveIcon: "grayscale opacity-60",
+    activate:
+      "mt-[14px] flex min-h-[44px] w-full items-center justify-center rounded-[12px] bg-action-primary text-[14px] font-semibold leading-[20px] text-action-on-primary transition-colors hover:bg-action-primary-hover active:bg-action-primary-pressed focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-border-focus",
     spacer: "min-h-[24px] flex-1",
     cat: "flex shrink-0 justify-center pb-[16px]",
     bottomLinks: "mt-[14px] flex flex-col gap-[3px]",
