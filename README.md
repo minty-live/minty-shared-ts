@@ -448,6 +448,14 @@ only the app's 30-minute token running out - renewed quietly, no pop-up. Each ap
 `lib/sessionExpired.ts` is its seam over this store (its callers and tests use it). Needs the
 `@source` line.
 
+**Never on the tab that has just signed in (v0.66, the user 2026-12-12).** On `/landing`, before
+its code is swapped, the browser still holds the previous token - after a new sign-in, one that has
+just ended (production, 11 Dec: an invitation accepted, then the landing tab's name read 401'd).
+While `landingPending()`, `showSessionExpired` holds nothing and shows nothing, and `useViewer`
+reads no name; `useLandingHandoff` calls `settleLanding()` once the token is stored (or its own
+sentence shows) and `refreshViewer()` reads the name with the new token
+(`src/lib/__tests__/landingTab.test.tsx`).
+
 ### "Accept Minty's terms to continue" (`@minty/shared/termsOwed`, v0.44)
 
 The T&C rework (2026-12-02, fail closed): every Minty API answers a person who still owes the

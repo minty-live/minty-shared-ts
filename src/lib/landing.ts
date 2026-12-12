@@ -16,6 +16,8 @@ import {
   redeemHandoffCodeOnce,
 } from "./handoff";
 import { safeNextPath } from "./safeNext";
+import { settleLanding } from "./sessionExpired";
+import { refreshViewer } from "./viewer";
 
 /**
  * What the landing reads off its address: the one-time `code` (gap 4), `entity_id`, `entity_name`
@@ -146,10 +148,13 @@ export function useLandingHandoff({
       (token) => {
         if (!mounted.current) return;
         setAuth(token, landing.entityId, landing.entityName);
+        settleLanding(); // a pop-up raised for the old token is dropped (2026-12-12)
+        refreshViewer();
         router.replace(landing.next);
       },
       (err: unknown) => {
         if (!mounted.current) return;
+        settleLanding(); // the landing's own sentence, or its way back, says what happened
         if (err instanceof HandoffCodeRefused && err.status === 400 && mayGoBackAfterStaleCode()) {
           onNoToken(landing);
           return;

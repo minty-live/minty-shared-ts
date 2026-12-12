@@ -33,9 +33,38 @@ export function isSessionExpired(body: unknown): boolean {
 let loginUrl: string | null = null;
 const listeners = new Set<() => void>();
 
-/** Raise the pop-up; OK goes to `url` (the login page, carrying where to come back to). Once only. */
+// ---- the tab that has just signed in (the user, 2026-12-12) -------------------------------------
+// On `/landing`, before its code is swapped, the browser still holds the PREVIOUS token - after a
+// new sign-in (an invitation accepted, say) one that has just ended. A call made with it answers
+// "session expired", which is not this tab's news: it has just signed in. So until the landing
+// settles, a raised pop-up is held, and the landing drops it (`settleLanding`) once the new token
+// is stored or its own sentence shows. The name read (`./viewer.ts`) waits for it too.
+
+let landingSettled = false;
+
+/** True while this tab is on `/landing` and its code is not yet swapped (or refused). */
+export function landingPending(): boolean {
+  if (typeof window === "undefined") return false;
+  if (!/\/landing\/?$/.test(window.location.pathname)) {
+    landingSettled = false; // the next landing starts unsettled
+    return false;
+  }
+  return !landingSettled;
+}
+
+/** The landing is done - token stored, or its own sentence shown: a held pop-up is dropped. */
+export function settleLanding(): void {
+  landingSettled = true;
+}
+
+/** Raise the pop-up; OK goes to `url` (the login page, carrying where to come back to). Once only.
+ * Never on a tab still swapping its landing code: that 401 was about the token it is replacing. */
 export function showSessionExpired(url: string): void {
   if (loginUrl !== null) return;
+  if (landingPending()) {
+    console.info("[session] an ended sign-in's 401 during the landing swap; not shown");
+    return;
+  }
   loginUrl = url;
   listeners.forEach((listener) => listener());
 }
@@ -55,5 +84,6 @@ export function subscribeSessionExpired(listener: () => void): () => void {
 /** Tests only: forget a raised pop-up. */
 export function resetSessionExpiredForTests(): void {
   loginUrl = null;
+  landingSettled = false;
   listeners.forEach((listener) => listener());
 }

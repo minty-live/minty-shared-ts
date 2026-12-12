@@ -17,6 +17,7 @@
 import { useCallback, useSyncExternalStore } from "react";
 
 import { requireSidebarHost, type Viewer } from "../host";
+import { landingPending } from "./sessionExpired";
 
 export type { Viewer };
 
@@ -38,6 +39,8 @@ function notify() {
 }
 
 function ensureLoaded() {
+  // never with the token a landing is replacing (the user, 2026-12-12; ./sessionExpired.ts)
+  if (landingPending()) return;
   const token = currentToken();
   if (!token || (cache && cache.token === token)) return;
   const entry = { token, viewer: null as Viewer | null, loading: true };
@@ -83,6 +86,13 @@ export function useViewer(known?: Viewer | null): Viewer | null {
   );
   const viewer = useSyncExternalStore(subscribe, snapshot, serverSnapshot);
   return known ?? viewer;
+}
+
+/** A new token is stored (the landing): read the name for it wherever it is shown. */
+export function refreshViewer() {
+  if (listeners.size === 0) return;
+  ensureLoaded();
+  notify();
 }
 
 /** After the person changed their own name: every badge and menu shows it at once. */
