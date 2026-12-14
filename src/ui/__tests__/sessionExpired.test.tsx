@@ -44,7 +44,8 @@ describe("SessionExpiredHost", () => {
     expect(sessionExpiredUrl()).toBe("https://my.test/login?next=%2Fback");
 
     const dialog = screen.getByRole("alertdialog", { name: "Your session has expired" });
-    expect(dialog).toHaveTextContent("Sign in again to carry on.");
+    expect(dialog).toHaveTextContent("You've been signed out. Please sign in again to continue.");
+    expect(dialog).not.toHaveTextContent("60 minutes");
     await userEvent.click(screen.getByRole("button", { name: "OK" }));
     expect(went).toBe("https://my.test/login?next=%2Fback");
   });

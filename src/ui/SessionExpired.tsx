@@ -29,8 +29,7 @@ import {
 import { useOverlayBehaviour } from "./Overlay";
 
 export const SESSION_EXPIRED_TITLE = "Your session has expired";
-export const SESSION_EXPIRED_TEXT =
-  "You've been signed out after 60 minutes without activity, or you signed out. Sign in again to carry on.";
+export const SESSION_EXPIRED_TEXT = "You've been signed out. Please sign in again to continue.";
 
 export function SessionExpiredDialog({ open, onOk }: { open: boolean; onOk: () => void }) {
   const panel = useRef<HTMLDivElement>(null);

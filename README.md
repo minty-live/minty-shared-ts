@@ -447,7 +447,9 @@ activity, or on sign-out, and every API then answers its 401 with `reason: "sess
 backdrop go to `loginUrl`. `SessionExpiredDialog({ open, onOk })` is the same pop-up driven by its
 props (minty-web's sign-in page opens it on `?expired=1`; OK only closes it). It is drawn as
 minty-web's question modal (`ConfirmDialog`'s one-button case): the title beside the clock cat,
-the sentence (`SESSION_EXPIRED_TITLE` / `SESSION_EXPIRED_TEXT`), one centred teal OK (full width on
+the sentence (`SESSION_EXPIRED_TITLE` / `SESSION_EXPIRED_TEXT`; v0.70 "You've been signed out. Please
+sign in again to continue." - no reason named, since it also shows after a sign-out in another
+tab, another person's sign-in on the browser or a removal), one centred teal OK (full width on
 a phone); focus, the focus trap and the scroll lock are `Overlay`'s `useOverlayBehaviour`. The cat
 is `/session/minty-clock.webp`, which each app serves and asserts (`SESSION_EXPIRED_ASSETS`, like
 `CONTACT_ASSETS`). v0.27 gave the card `ConfirmDialog`'s own shadow: minty-web and Payment Request
