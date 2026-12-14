@@ -39,9 +39,10 @@ export type SideMenuCurrent =
  * so a host that cannot know it (onboarding's hand-off carries none) simply offers none.
  *
  * `can_view_subscriptions` (v0.19, owner 2026-11-12) is accounts-api's `user.can_view_subscriptions`:
- * the menu offers Manage subscriptions only when it is `true` - to every member, cashier and up,
- * and subscribers (the user, 2026-12-09). Missing reads as false, so a host that does not pass it
- * hides the item.
+ * the menu offers Activate (on a module the company has not activated) only when it is `true` -
+ * to every member, cashier and up, and subscribers (the user, 2026-12-09). Missing reads as false,
+ * so a host that does not pass it hides Activate. Manage subscriptions itself is always drawn
+ * (the user, 2026-12-14, v0.69).
  */
 export type Viewer = {
   name: string;

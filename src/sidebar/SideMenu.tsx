@@ -10,8 +10,7 @@
  *
  * Top to bottom: the Minty mark; THE PERSON (avatar + name), which switches the sidebar to My
  * Profile (the header's initials open it there directly); Select Company; Manage subscriptions
- * (only for a viewer whose `can_view_subscriptions` is true - admins, accountants and subscribers,
- * v0.19); then, INSIDE A COMPANY only (02-D), its Petty Cash and Payment Request sections - both
+ * (always, like Select Company - the user, 2026-12-14, v0.69); then, INSIDE A COMPANY only (02-D), its Petty Cash and Payment Request sections - both
  * always (v0.67, the user 2026-12-12): a module the company has not activated keeps its heading,
  * its icon grey, and offers Activate (to Manage subscriptions) in place of its pages; the cat, above the last group (the user's rule); and
  * Settings (inside a company only - never on the entity list) and Logout.
@@ -233,9 +232,10 @@ export function SideMenu({ modules, viewer, onClose, onProfile }: SideMenuProps)
   const host = requireSidebarHost();
   const L = SIDEBAR_LOOK[useLook()];
   const person = useViewer(viewer);
-  // Manage subscriptions is for every member, cashier and up, and subscribers (2026-12-09). A page's
-  // own viewer may not carry the flag (the module page's comes from subscription-api), so the
-  // profile read answers it then. Hidden until known, so nobody sees it come and go.
+  // Activate (on a module the company has not activated) is for every member, cashier and up, and
+  // subscribers (2026-12-09). A page's own viewer may not carry the flag (the module page's comes
+  // from subscription-api), so the profile read answers it then. Hidden until known, so nobody
+  // sees it come and go. Manage subscriptions itself is always drawn (the user, 2026-12-14).
   const profile = useViewer();
   const canViewSubscriptions =
     (viewer?.can_view_subscriptions ?? profile?.can_view_subscriptions) === true;
@@ -318,18 +318,16 @@ export function SideMenu({ modules, viewer, onClose, onProfile }: SideMenuProps)
           </span>
           Select Entity
         </MenuLink>
-        {canViewSubscriptions ? (
-          <MenuLink
-            look={L}
-            href={host.links.subscriptions()}
-            current={current === "subscriptions"}
-            onNavigate={onClose}
-            className={L.subscriptions}
-          >
-            <SubscriptionsIcon />
-            <span className="max-w-[130px]">Manage subscriptions</span>
-          </MenuLink>
-        ) : null}
+        <MenuLink
+          look={L}
+          href={host.links.subscriptions()}
+          current={current === "subscriptions"}
+          onNavigate={onClose}
+          className={L.subscriptions}
+        >
+          <SubscriptionsIcon />
+          <span className="max-w-[130px]">Manage subscriptions</span>
+        </MenuLink>
       </div>
       <div className={L.secondSeparator}>
         <Separator look={L} />

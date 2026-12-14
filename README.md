@@ -660,9 +660,11 @@ Three of its fields exist for reasons that each cost a debugging session to find
 - **`loadViewer()`** rather than a fetcher, because the two apps' clients disagree about what a 401
   means (`"handoff"` vs `"reauth"`) and a shared fetch type would have to widen one of them. Since
   v0.19 the viewer also carries **`can_view_subscriptions`** (accounts-api's
-  `user.can_view_subscriptions`). The menu draws **Manage subscriptions** only when it is `true`,
-  which covers every member, cashier and up, and subscribers (the user, 2026-12-09). A host that drops it hides
-  the item from everyone, so every host's `loadViewer` must pass it. When a page hands in its own
+  `user.can_view_subscriptions`). The menu offers **Activate** on a module not activated only when
+  it is `true`, which covers every member, cashier and up, and subscribers (the user, 2026-12-09).
+  A host that drops it hides Activate from everyone, so every host's `loadViewer` must pass it.
+  **Manage subscriptions** itself is drawn for everyone, like Select Entity (the user, 2026-12-14,
+  v0.69). When a page hands in its own
   viewer without the flag, the menu falls back to the profile read. My Profile's overview counts
   only the rows the person may change (`can_manage !== false`, `ownEntities`).
 

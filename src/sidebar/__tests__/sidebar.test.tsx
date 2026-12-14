@@ -113,26 +113,33 @@ describe("the packaged sidebar", () => {
     },
   );
 
-  // Manage subscriptions is for admins, accountants and subscribers (owner, 2026-11-12):
-  // accounts-api's `user.can_view_subscriptions`, carried on the viewer.
+  // Manage subscriptions is always there, like Select Entity (the user, 2026-12-14): the page
+  // itself shows each person only the rows they may see. `can_view_subscriptions` gates Activate.
   it.each<[string, Viewer | null]>([
+    ["true", ADMIN],
     ["false", { name: "Cass Cashier", initials: "CC", can_view_subscriptions: false }],
     ["missing", { name: "Cass Cashier", initials: "CC" }],
     ["unknown (no viewer yet)", null],
-  ])("hides Manage subscriptions when the flag is %s", async (_label, viewer) => {
+  ])("shows Manage subscriptions when the flag is %s", async (_label, viewer) => {
     render(app(viewer));
     await open();
     expect(item("Select Entity")).toBeInTheDocument();
-    expect(screen.queryByRole("link", { name: "Manage subscriptions" })).toBeNull();
+    expect(item("Manage subscriptions")).toHaveAttribute("href", "/subscription");
   });
 
   it("reads the flag from the profile when the page's own viewer does not carry it", async () => {
-    // the module page hands in subscription-api's viewer, which knows nothing of the flag
+    // the module page hands in subscription-api's viewer, which knows nothing of the flag:
+    // Activate (the flag's one remaining use) still appears once the profile says yes
+    host.setEntity("e1", "Acme");
+    host.setCurrent(null);
+    host.setModules({ pettyCash: true, billing: false });
+    at("/entity/abcd1234/acme");
     host.setToken("t1");
     _setViewerLoaderForTests(() => Promise.resolve(ADMIN));
     render(app({ name: "Olive Owner", initials: "OO" }));
     await open();
-    expect(await screen.findByRole("link", { name: "Manage subscriptions" })).toHaveAttribute(
+    const paymentGroup = screen.getByRole("group", { name: "Payment Request" });
+    expect(await within(paymentGroup).findByRole("link", { name: /Activate/ })).toHaveAttribute(
       "href",
       "/subscription",
     );
