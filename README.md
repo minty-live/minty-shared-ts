@@ -443,8 +443,8 @@ One pop-up for every app (owner, 2026-11-19): a Minty sign-in ends after 60 minu
 activity, or on sign-out, and every API then answers its 401 with `reason: "session_expired"`
 (minty-shared-py `tokens.unauthorized_reason`). `isSessionExpired(body)` reads that;
 `showSessionExpired(loginUrl)` raises the pop-up once (later calls change nothing) and
-`SessionExpiredHost`, drawn once in each app's `app/layout.tsx`, shows it - OK, Escape and the
-backdrop go to `loginUrl`. `SessionExpiredDialog({ open, onOk })` is the same pop-up driven by its
+`SessionExpiredHost`, drawn once in each app's `app/layout.tsx`, shows it - OK and Escape go to
+`loginUrl` (a click on the backdrop does nothing, 2026-12-14). `SessionExpiredDialog({ open, onOk })` is the same pop-up driven by its
 props (minty-web's sign-in page opens it on `?expired=1`; OK only closes it). It is drawn as
 minty-web's question modal (`ConfirmDialog`'s one-button case): the title beside the clock cat,
 the sentence (`SESSION_EXPIRED_TITLE` / `SESSION_EXPIRED_TEXT`; v0.70 "You've been signed out. Please

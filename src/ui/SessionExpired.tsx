@@ -4,8 +4,8 @@
  * The "Your session has expired" pop-up (the user, 2026-11-19), one for every app, drawn as
  * minty-web's question modal (`components/ui/ConfirmDialog.tsx`, Figma 04-G / section 06, the one
  * button case): a white card over the blurred page, the title with Minty beside it - the clock
- * cat - the sentence, and one centred teal OK. Escape and the backdrop do what OK does - there is
- * nothing else to choose. Focus, the focus trap and the scroll lock are the shared Modal's
+ * cat - the sentence, and one centred teal OK. Escape does what OK does - there is nothing else to
+ * choose; a click on the backdrop does nothing (the user, 2026-12-14). Focus, the focus trap and the scroll lock are the shared Modal's
  * (`useOverlayBehaviour`).
  *
  * - `SessionExpiredHost`: drawn once in each app's layout; it opens when a fetch helper calls
@@ -39,12 +39,8 @@ export function SessionExpiredDialog({ open, onOk }: { open: boolean; onOk: () =
   if (!open || typeof document === "undefined") return null;
   return createPortal(
     <div className="fixed inset-0 z-[1000] flex items-center justify-center p-4">
-      {/* the backdrop: a click on it is OK too (the one button already says so) */}
-      <div
-        aria-hidden="true"
-        onMouseDown={onOk}
-        className="absolute inset-0 bg-overlay-frost backdrop-blur-[3px]"
-      />
+      {/* the backdrop: a click on it does nothing (the user, 2026-12-14) */}
+      <div aria-hidden="true" className="absolute inset-0 bg-overlay-frost backdrop-blur-[3px]" />
       <div
         ref={panel}
         role="alertdialog"

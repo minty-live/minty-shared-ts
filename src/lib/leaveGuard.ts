@@ -19,7 +19,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
  * the CAPTURE phase, so before React's listeners on the root (Next's `<Link>` and the sidebar's
  * `onClose` never see it) - and the dialog opens. "Discard changes" puts the ticks back, then
  * replays the click on the same link, so each link keeps its own way of going (a soft move, a
- * full load, the drawer closing); "Go Back", Escape and the backdrop only close the dialog. A
+ * full load, the drawer closing); "Go Back" and Escape only close the dialog. A
  * reload, a typed address or a tab closed leave WITHOUT asking: the only prompt a browser allows
  * there is its own "Leave site?", and Minty shows no native browser dialog (owner, 2026-11-16).
  * `guardLeave(proceed)` is the same question for an exit that is not a link (Logout).
@@ -109,7 +109,7 @@ export type LeaveGuard = {
   open: boolean;
   /** "Discard changes": put the saved state back and go where the person was going. */
   discard: () => void;
-  /** "Go Back", Escape, the backdrop: close the dialog, stay. */
+  /** "Go Back", Escape: close the dialog, stay. */
   stay: () => void;
 };
 

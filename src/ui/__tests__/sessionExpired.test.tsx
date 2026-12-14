@@ -1,4 +1,4 @@
-import { act, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -66,6 +66,15 @@ describe("SessionExpiredHost", () => {
 });
 
 describe("SessionExpiredDialog", () => {
+  it("a click outside the card does nothing; only OK and Escape answer it (the user, 2026-12-14)", () => {
+    const onOk = vi.fn();
+    render(<SessionExpiredDialog open onOk={onOk} />);
+    const backdrop = screen.getByRole("alertdialog").parentElement!.firstElementChild!;
+    fireEvent.mouseDown(backdrop);
+    fireEvent.click(backdrop);
+    expect(onOk).not.toHaveBeenCalled();
+  });
+
   it("is the same pop-up, driven by its props (minty-web's login with ?expired=1)", async () => {
     const ok = vi.fn();
     render(<SessionExpiredDialog open onOk={ok} />);

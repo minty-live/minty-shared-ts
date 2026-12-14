@@ -1,7 +1,7 @@
 // The Part 13/14 primitives (components/ui): what each one promises, by role and state - not by
 // class name, except where the class IS the promise (a token, never a hex).
 
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useRef, useState } from "react";
 import { describe, expect, it, vi } from "vitest";
@@ -178,5 +178,21 @@ describe("Modal and Drawer", () => {
     expect(screen.getByRole("dialog", { name: "Record payment" })).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Close" }));
     expect(ask).toHaveBeenCalledTimes(1);
+  });
+
+  it("a click on the scrim closes neither (the user, 2026-12-14)", () => {
+    const ask = vi.fn();
+    render(
+      <>
+        <Modal open onRequestClose={ask} title="Void this payment?" />
+        <Drawer open onRequestClose={ask} title="Record payment" />
+      </>,
+    );
+    for (const name of ["Void this payment?", "Record payment"]) {
+      const scrim = screen.getByRole("dialog", { name }).parentElement!;
+      fireEvent.mouseDown(scrim);
+      fireEvent.click(scrim);
+    }
+    expect(ask).not.toHaveBeenCalled();
   });
 });

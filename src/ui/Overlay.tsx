@@ -90,7 +90,7 @@ export function useOverlayBehaviour(
 
 type FrameProps = {
   open: boolean;
-  /** Asked on Escape and on a click on the scrim; it decides whether to close. */
+  /** Asked on Escape (never on a click on the scrim - the user, 2026-12-14); it decides whether to close. */
   onRequestClose: () => void;
   title: ReactNode;
   /** Under the title: what happens, and whether it can be undone (Part 14 Confirmation modal). */
@@ -126,9 +126,6 @@ export function Modal({
       className="fixed inset-0 flex items-end justify-center bg-overlay-scrim sm:items-center sm:p-4"
       style={{ zIndex }}
       role="presentation"
-      onMouseDown={(e) => {
-        if (e.target === e.currentTarget) onRequestClose();
-      }}
     >
       <div
         ref={panel}
@@ -178,9 +175,6 @@ export function Drawer({
       className="fixed inset-0 flex justify-end bg-overlay-scrim"
       style={{ zIndex }}
       role="presentation"
-      onMouseDown={(e) => {
-        if (e.target === e.currentTarget) onRequestClose();
-      }}
     >
       <div
         ref={panel}
