@@ -13,7 +13,7 @@ export {
   type ContactReceipt,
   contactFormData,
 } from "./ContactLauncher";
-export { useContactActions, type ContactAction } from "./actions";
+export { useContactActions, useContactTip, type ContactAction } from "./actions";
 export { CONTACT_ASSETS } from "./assets";
 export { CONTACT_LOOK, type ContactLookClasses } from "./looks";
 export {

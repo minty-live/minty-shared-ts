@@ -26,6 +26,12 @@
  * older version remembered is ignored - and the cat and its tab both sit on `SPOT`, where
  * minty-web's entity list held its floating "+" (that list's "Create company" is now a button above
  * its search). The tab is a round button on that spot, no longer cut against the screen's edge.
+ *
+ * v0.73 (user, 2026-12-21): a page can have Minty say a tip (`useContactTip`) - a speech bubble
+ * over the cat, or over its tab when tucked (the cat stays tucked), open on arrival and with no
+ * close of its own. Pressing the cat or the tab works as before; the usual pop-up takes the
+ * bubble's place while open, and the chat or FAQ hides it too. The room at the page's end grows by
+ * the bubble's height, so a page's last controls can scroll clear of it.
  */
 
 import {
@@ -45,7 +51,11 @@ import { draftScopeFromToken, useAutoSaveDraft } from "../lib/drafts";
 import { DraftRestore } from "../ui/DraftRestore";
 import { useViewer } from "../lib/viewer";
 import { useLook, useSidebar } from "../sidebar/Sidebar";
-import { useRegisteredContactActions, type ContactAction } from "./actions";
+import {
+  useRegisteredContactActions,
+  useRegisteredContactTip,
+  type ContactAction,
+} from "./actions";
 import { CAT_ANIMATED, CAT_STILL, CAT_TAB_RIGHT } from "./assets";
 import { ContactChat } from "./ContactChat";
 import { AddGlyph, CalendarGlyph, ChatGlyph, CloseGlyph, FaqGlyph } from "./glyphs";
@@ -136,6 +146,15 @@ const CAT_CLEARANCE =
   "h-[calc(6rem_+_max(1.5rem,env(safe-area-inset-bottom))_+_0.5rem)] sm:h-[calc(7rem_+_max(1.5rem,env(safe-area-inset-bottom))_+_0.5rem)]";
 const TAB_CLEARANCE = "h-[calc(3.5rem_+_max(1.5rem,env(safe-area-inset-bottom))_+_0.5rem)]";
 
+/**
+ * Where a tip's bubble stands over the spot: 12px over the 56px tab, or where the pop-up opens over
+ * the 96/112px cat - its tail under the tab's or the cat's middle.
+ */
+const TIP_OVER_TAB = "bottom-[68px]";
+const TIP_TAIL_TAB = "right-[22px]";
+const TIP_OVER_CAT = "bottom-[108px] sm:bottom-[124px]";
+const TIP_TAIL_CAT = "right-[42px] sm:right-[50px]";
+
 /** The refusal's own sentence, or ours when it has none. */
 function sentenceOf(err: unknown): string {
   const message = (err as { message?: unknown } | null)?.message;
@@ -151,6 +170,7 @@ export function ContactLauncher({
 }: ContactLauncherProps) {
   const viewer = useViewer();
   const pageActions = useRegisteredContactActions();
+  const tip = useRegisteredContactTip();
   const look = CONTACT_LOOK[useLook()];
   const rail = useSidebar()?.rail ?? false;
   const [menuOpen, setMenuOpen] = useState(false);
@@ -211,6 +231,23 @@ export function ContactLauncher({
   const needsRoom = usePageNeedsRoom(!hidden && Boolean(viewer), room);
   const menu = useRef<HTMLDivElement>(null);
   const menuId = useId();
+  const tipBubble = useRef<HTMLDivElement>(null);
+  // The bubble's height, added to the page-end room while it shows.
+  const [tipHeight, setTipHeight] = useState(0);
+  const tipShown = tip !== null && !menuOpen && panel === null;
+  useEffect(() => {
+    const el = tipBubble.current;
+    if (!tipShown || !el) {
+      setTipHeight(0);
+      return;
+    }
+    const measure = () => setTipHeight(el.offsetHeight);
+    measure();
+    if (typeof ResizeObserver === "undefined") return;
+    const sizes = new ResizeObserver(measure);
+    sizes.observe(el);
+    return () => sizes.disconnect();
+  }, [tipShown, tucked]);
   // Set by a tuck or a bring-back, so focus follows to what is drawn in place of what was pressed.
   const focusAfterTuck = useRef(false);
 
@@ -326,15 +363,38 @@ export function ContactLauncher({
           aria-hidden="true"
           data-minty-cat-clearance=""
           className={`pointer-events-none w-full ${tucked ? TAB_CLEARANCE : CAT_CLEARANCE}`}
+          // the tip's padding adds to the room's own height (and its offsetHeight): content-box,
+          // set inline - an app's own unlayered `box-sizing: border-box` beats a utility class
+          style={tipHeight ? { paddingTop: tipHeight + 12, boxSizing: "content-box" } : undefined}
         />,
         roomHost(),
       )
     : null;
 
+  // The page's tip, said over the tab or the cat: an anchor of no size on the same spot, the
+  // bubble standing on it. Not a control - nothing in it is pressed; the cat or tab is.
+  const said = tipShown ? (
+    <div className={`pointer-events-none fixed z-[150] ${spot}`}>
+      <div
+        ref={tipBubble}
+        role="note"
+        aria-label="Minty says"
+        className={`pointer-events-auto absolute right-0 w-[min(18rem,calc(100vw-2rem))] origin-bottom-right animate-minty-rise rounded-2xl px-4 py-3 text-sm leading-relaxed motion-reduce:animate-none ${tucked ? TIP_OVER_TAB : TIP_OVER_CAT} ${look.popup} ${look.popupGreeting}`}
+      >
+        {tip}
+        <span
+          aria-hidden="true"
+          className={`absolute size-3 -bottom-1.5 rotate-45 ${tucked ? TIP_TAIL_TAB : TIP_TAIL_CAT} ${look.popupTail}`}
+        />
+      </div>
+    </div>
+  ) : null;
+
   if (tucked) {
     return (
       <>
         {clearance}
+        {said}
         <button
           ref={tab}
           type="button"
@@ -362,6 +422,7 @@ export function ContactLauncher({
   return (
     <>
       {clearance}
+      {said}
       <div className={`fixed z-[150] ${spot}`}>
         {menuOpen ? (
           <div

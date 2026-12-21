@@ -23,6 +23,7 @@ import {
   type ContactLauncherProps,
   contactFormData,
   useContactActions,
+  useContactTip,
 } from "../index";
 import { _resetContactActionsForTests } from "../actions";
 import { FAQ, FAQ_GROUPS, type FaqGroup } from "../../faq";
@@ -458,6 +459,77 @@ describe("a page's own lines", () => {
       </SidebarProvider>,
     );
     expect(screen.queryByRole("menuitem", { name: "Create entity" })).toBeNull();
+  });
+});
+
+const TIP = "Count the cash in your petty cash box at the start of that day and enter it here.";
+
+function PageWithTip() {
+  useContactTip(TIP);
+  return <p>Opening Balance</p>;
+}
+
+function showWithTip(withTip = true) {
+  return render(
+    <SidebarProvider look="classic">
+      {withTip ? <PageWithTip /> : null}
+      <ContactLauncher send={send} notify={notify} />
+    </SidebarProvider>,
+  );
+}
+
+const bubble = () => screen.queryByRole("note", { name: "Minty says" });
+
+describe("a page's tip, said by Minty (user, 2026-12-21)", () => {
+  it("is open on arrival beside the cat, with no close of its own", async () => {
+    showWithTip();
+    await cat();
+    expect(bubble()).toHaveTextContent(TIP);
+    expect(within(bubble()!).queryByRole("button")).toBeNull();
+  });
+
+  it("points at the tab when the cat is tucked, and the cat stays tucked", async () => {
+    localStorage.setItem(TUCKED_KEY, "1");
+    showWithTip();
+    await screen.findByRole("button", { name: "Bring Minty back" });
+    expect(bubble()).toHaveTextContent(TIP);
+    expect(screen.queryByRole("button", { name: "Talk to Minty" })).toBeNull();
+  });
+
+  it("gives way to the usual pop-up when the cat is pressed, and comes back when it closes", async () => {
+    showWithTip();
+    await userEvent.click(await cat());
+    expect(screen.getByRole("menu", { name: "Minty" })).toBeInTheDocument();
+    expect(bubble()).toBeNull();
+    await userEvent.keyboard("{Escape}");
+    expect(screen.queryByRole("menu")).toBeNull();
+    expect(bubble()).toHaveTextContent(TIP);
+  });
+
+  it("the tab brings the cat out with the usual pop-up, in the tip's place", async () => {
+    localStorage.setItem(TUCKED_KEY, "1");
+    showWithTip();
+    await userEvent.click(await screen.findByRole("button", { name: "Bring Minty back" }));
+    expect(screen.getByRole("menu", { name: "Minty" })).toBeInTheDocument();
+    expect(bubble()).toBeNull();
+  });
+
+  it("hides while the chat is open", async () => {
+    showWithTip();
+    await openChat();
+    expect(bubble()).toBeNull();
+  });
+
+  it("goes when the page that said it unmounts, and no page means no bubble", async () => {
+    const view = showWithTip();
+    await cat();
+    expect(bubble()).not.toBeNull();
+    view.rerender(
+      <SidebarProvider look="classic">
+        <ContactLauncher send={send} notify={notify} />
+      </SidebarProvider>,
+    );
+    expect(bubble()).toBeNull();
   });
 });
 

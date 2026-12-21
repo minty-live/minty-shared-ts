@@ -584,6 +584,13 @@ pager, Page 3 and Next, could not be clicked from 1280px.
   "?" kept upright (`CAT_TAB_RIGHT`, `/contact/minty-tab-right.webp`), so the "?" faces the page.
   `CAT_TAB` (`/contact/minty-tab.webp`, the left-edge picture) is no longer drawn since v0.56; it
   stays in `CONTACT_ASSETS` so the apps' `public/` copies keep matching.
+- **A page's tip (v0.73, user 2026-12-21):** `useContactTip(tip)` has Minty say `tip` (a string,
+  or a stable `useMemo`'d node) in a speech bubble (`role="note"`, "Minty says") over the cat, or
+  over its tab when tucked - the cat stays tucked. It is open on arrival, with no close of its own,
+  and goes when the page unmounts; the page mounted last wins. Pressing the cat or the tab works as
+  before: the usual pop-up takes the bubble's place while open, and the chat or FAQ hides it too.
+  The room at the page's end grows by the bubble's height. First user: minty-onboarding-web's
+  Petty Cash Opening Balance (its info box moved there).
 
 ### My Profile (`@minty/shared/profile`, v0.6)
 

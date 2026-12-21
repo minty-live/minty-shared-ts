@@ -7,7 +7,7 @@
  * Snapshots are cached arrays: `useSyncExternalStore` compares by reference.
  */
 
-import { useEffect, useSyncExternalStore } from "react";
+import { useEffect, useSyncExternalStore, type ReactNode } from "react";
 
 /**
  * An extra line in the cat's pop-up: a link (`href`; `newTab` opens it in a new tab - for a page
@@ -65,8 +65,51 @@ export function useContactActions(actions: ContactAction[]): void {
   }, [actions]);
 }
 
-/** Test seam: forget every registration. */
+/**
+ * A page's tip, said by Minty in a speech bubble beside the cat - or beside its tab when the cat is
+ * tucked (user, 2026-12-21: the Opening Balance step's info box moved there). Open on arrival, no
+ * close of its own; the cat's usual pop-up takes its place while open. One at a time: the page
+ * mounted last wins.
+ */
+const tips = new Map<symbol, ReactNode>();
+let tipSnapshot: ReactNode = null;
+
+function publishTip() {
+  const all = Array.from(tips.values());
+  tipSnapshot = all.length ? all[all.length - 1] : null;
+  for (const listener of listeners) listener();
+}
+
+/** The tip of the page mounted last, or null. */
+export function useRegisteredContactTip(): ReactNode {
+  return useSyncExternalStore(
+    subscribe,
+    () => tipSnapshot,
+    () => null,
+  );
+}
+
+/**
+ * Have Minty say `tip` while the calling component is mounted; null says nothing. Pass a stable
+ * value (a string, or a `useMemo`'d node): a new one each render re-registers it each render.
+ */
+export function useContactTip(tip: ReactNode): void {
+  useEffect(() => {
+    if (tip === null || tip === undefined || tip === false) return;
+    const key = Symbol("contact-tip");
+    tips.set(key, tip);
+    publishTip();
+    return () => {
+      tips.delete(key);
+      publishTip();
+    };
+  }, [tip]);
+}
+
+/** Test seam: forget every registration, lines and tips. */
 export function _resetContactActionsForTests(): void {
   registered.clear();
+  tips.clear();
+  tipSnapshot = null;
   publish();
 }
