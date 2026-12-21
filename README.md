@@ -226,6 +226,16 @@ under the same contract as `SIDEBAR_ASSETS`.
 
 minty-payment-request-web still renders its own copies; it moves to these in its own task.
 
+v0.72: `PublishingOverlay` - the full-screen "Publishing to Xero..." overlay, one for Payment
+Request and Petty Cash (the user, 2026-12-21; Petty Cash's was Flask's `#publishingOverlay`,
+Payment Request had only a busy button). A spinner, the label (`role="status"`), a bar and
+"Please do not close or navigate away." (`PUBLISHING_HINT`). `progress` is `indeterminate` (one
+request, nothing real to count), `percent` (Petty Cash's polled publish, with its NN%) or `count`
+("3 of 8 published", a bulk publish). Nothing closes it while it runs - no Escape, no scrim click -
+the caller closes it; `slow` turns it into the "still going" question with Close and Check again.
+It draws with the colours of `colors.css` and plain Tailwind type and shadow, so an app that loads
+the colours without `tokens.css` (Payment Request) draws it the same.
+
 v0.42: `HeaderBack` and `HeaderCompany` - the two pieces every app's header bar draws (the user,
 2026-11-27: "apps must be consistent"). `HeaderBack` is "‹ Back": grey, and on hover the arrow and
 the word turn teal together with only the word underlined; a `BackLink` with `href`, a plain link

@@ -20,6 +20,12 @@ export { InlineAlert, PageBanner } from "./InlineAlert";
 export { Drawer, Modal } from "./Overlay";
 export { PageHeader } from "./PageHeader";
 export {
+  PUBLISHING_HINT,
+  PublishingOverlay,
+  type PublishingProgress,
+  type PublishingSlow,
+} from "./PublishingOverlay";
+export {
   SESSION_EXPIRED_TEXT,
   SESSION_EXPIRED_TITLE,
   SessionExpiredDialog,
