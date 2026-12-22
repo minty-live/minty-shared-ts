@@ -725,7 +725,7 @@ person's accounts-api session, or signs them in and returns (the old `token` arg
 A branch's previews are one set of hosts, `pr-<slug>-<app>.dailyminty.com`, which the `.github`
 repo's `vercel-preview-set.yml` keeps complete (the branch's build where a repo has the branch,
 the fallback build where it does not). The apps are `my`, `payment-request`, `onboarding`,
-`pettycash` (`petty-cash` until 0.5, renamed with its hosts `pettycash.` / `dev-pettycash.`) and
+`pettycash` (`petty-cash` until 0.5, renamed with its hosts `pettycash.` / `dev-pettycash.`, now also `staging-pettycash.`) and
 `www`. `siblingUrl(configuredUrl, app, currentHost)` moves a
 sibling app's URL into the set the page is served from, and returns it untouched on every other
 host. Pass the host the page is actually on - `window.location.host` in the browser, `headers()`
