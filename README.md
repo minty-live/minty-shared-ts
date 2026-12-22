@@ -447,6 +447,35 @@ drops it silently - never put back over someone's save.
 - Never kept: card details (Stripe's fields) and passwords.
 - The Talk to Minty chat keeps its message this way (form `contact.message`, per person).
 
+### Page and error tracking (`@minty/shared/tracker`, `usageTracker`, `errorBoundary`, v0.74)
+
+Where customers go and which errors they meet (the user, 2026-12-22; page changes and errors only,
+no clicks), sent to minty-accounts-api's `POST /api/v1/ui-events` and kept in
+`pettycashv3.ui_event` (page events 90 days, errors 180), read by minty-admin.
+
+- `UsageTracker` (once, in each app's root layout, beside `SessionExpiredHost`): props `app`,
+  `accountsApiUrl`, `appVersion`, `getToken`, `getEntityId`, and `screenFor` / `moduleFor` /
+  `manual` for an app's own reading of its routes. Every route change is a `page_view` (its load
+  time: until no `[data-loading]` / `[aria-busy="true"]` is left, 30 s at most, else
+  `props.incomplete`; `from_screen` = the previous route) and a `page_leave` (the time it was
+  visible). Screens are route TEMPLATES (`routeTemplate`), never addresses. A wizard on one route
+  names its steps with `trackScreen`; a page no marker covers can call `pageReady()`.
+- `Skeleton` carries `data-loading`; an app's own spinner should too.
+- `error_shown`: a Danger `InlineAlert` / `PageBanner` (`errorCode`, `requestId`) and a `Field`
+  error (`errorCode`, else `field_invalid`) record themselves; a toast calls `trackError(code)` or
+  `trackFailure(error)` (the body's `code`, else `HTTP_<status>`, else `NETWORK`). Never the words.
+  A toast that takes only a sentence calls `trackErrorToast()`: it names the call that failed in
+  the 3 s before (every API client calls `noteFailure`), else `toast_error`.
+- `js_error`: `window.onerror` and unhandled rejections, and `ErrorScreen` - the shared crash
+  screen for `app/error.tsx` / `app/global-error.tsx` (the house sentence and Try again). The
+  error's class, file:line, a 16-hex stack hash (function names only, so a deploy keeps the group)
+  and its message scrubbed by `scrub` (the same rules as minty-shared-py's `errorinfo.scrub`).
+- `createBearerClient({ trackRequests: true })` sends a fresh `X-Request-ID` and the tab's
+  `X-Minty-Session` on every call; `ApiError.requestId` is the refused call's id, for the page's
+  own `error_shown`. Only for APIs whose CORS allows both headers (all five, minty-shared-py v0.39).
+- Page events leave in `sendBeacon` batches (15 s, and when the page is hidden); errors at once.
+  Nothing is awaited or retried; a failure is dropped silently.
+
 ### "Your session has expired" (`@minty/shared/sessionExpired` + `ui`, v0.26-v0.27)
 
 One pop-up for every app (owner, 2026-11-19): a Minty sign-in ends after 60 minutes without

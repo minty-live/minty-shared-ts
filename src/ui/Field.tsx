@@ -13,9 +13,14 @@
  * REQUIRED: the red `*` shows from the first render (the 2026-10-09 rule), `aria-hidden`; the
  * word "required" reaches assistive technology as screen-reader-only text in the label, and the
  * control gets `aria-required` (Part 15.3: required in text, not only "*").
+ *
+ * An error, while it shows, is one `error_shown` usage event (`errorCode`, or `field_invalid`) -
+ * never its words, never the value.
  */
 
 import { useId, type ReactNode } from "react";
+
+import { ErrorShown } from "../lib/ErrorShown";
 
 /** The control's own class: Part 14 Input geometry and states. */
 export function inputClass(
@@ -42,6 +47,7 @@ export function Field({
   required = false,
   helper,
   error,
+  errorCode,
   id: idProp,
   className,
   children,
@@ -51,6 +57,8 @@ export function Field({
   helper?: ReactNode;
   /** Shown when given - the caller decides WHEN (see the timing rule above). */
   error?: ReactNode;
+  /** The error's key for the usage record (`amount_too_large`); `field_invalid` when none. */
+  errorCode?: string;
   id?: string;
   className?: string;
   children: (a11y: FieldA11y) => ReactNode;
@@ -79,6 +87,7 @@ export function Field({
         ) : null}
       </label>
       {children(a11y)}
+      {error ? <ErrorShown code={errorCode ?? "field_invalid"} /> : null}
       {note ? (
         <p
           id={noteId}

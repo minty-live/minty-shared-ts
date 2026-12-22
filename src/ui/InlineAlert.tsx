@@ -8,10 +8,14 @@
  *
  * PageBanner is the same piece at page width under the page header: one at a time, highest
  * consequence first, not dismissible while it blocks.
+ *
+ * A Danger alert records an `error_shown` usage event while it shows (`errorCode`, or
+ * `unspecified`; with `requestId` - the failed call's - when there was one). Never its words.
  */
 
 import type { ReactNode } from "react";
 
+import { ErrorShown } from "../lib/ErrorShown";
 import { Icon } from "./Icon";
 
 export type AlertTone = "info" | "success" | "warning" | "danger";
@@ -29,6 +33,8 @@ export function InlineAlert({
   children,
   action,
   className,
+  errorCode,
+  requestId,
 }: {
   tone?: AlertTone;
   title?: ReactNode;
@@ -36,6 +42,10 @@ export function InlineAlert({
   /** One Link-kind action ("Try again", "Edit and resubmit"). */
   action?: ReactNode;
   className?: string;
+  /** A Danger alert's code or key for the usage record (`XERO_TIMEOUT`, `HTTP_502`). */
+  errorCode?: string;
+  /** The failed call's request id (`ApiError.requestId`). */
+  requestId?: string | null;
 }) {
   const t = TONE[tone];
   return (
@@ -44,6 +54,9 @@ export function InlineAlert({
       data-tone={tone}
       className={`flex min-w-0 items-start gap-3 rounded-md p-3 ${t.box}${className ? ` ${className}` : ""}`}
     >
+      {tone === "danger" ? (
+        <ErrorShown code={errorCode ?? "unspecified"} requestId={requestId} />
+      ) : null}
       <Icon name={t.icon} size="md" className="mt-px" />
       <div className="min-w-0 flex-1 text-body-m">
         {title ? <p className="font-semibold">{title}</p> : null}

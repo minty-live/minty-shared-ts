@@ -450,3 +450,28 @@ describe("no token at all", () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 });
+
+describe("trackRequests (ui_event, 2026-12-22)", () => {
+  const ID = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
+
+  it("sends a fresh request id and the tab's id on every call, and a refusal names its call", async () => {
+    fetchMock.mockResolvedValueOnce(json(200, {})).mockResolvedValueOnce(json(502, { code: "X" }));
+    const api = client({ trackRequests: true });
+    await api.json("/a");
+    const refused = await failure(api.json("/b"));
+    const [first, second] = [sent(0).headers, sent(1).headers];
+    expect(first.get("X-Request-ID")).toMatch(ID);
+    expect(second.get("X-Request-ID")).not.toBe(first.get("X-Request-ID"));
+    expect(first.get("X-Minty-Session")).toMatch(ID);
+    expect(second.get("X-Minty-Session")).toBe(first.get("X-Minty-Session"));
+    expect(refused.requestId).toBe(second.get("X-Request-ID"));
+  });
+
+  it("sends neither header unless asked (an API whose CORS does not allow them)", async () => {
+    fetchMock.mockResolvedValueOnce(json(500, {}));
+    const refused = await failure(client().json("/a"));
+    expect(sent().headers.has("X-Request-ID")).toBe(false);
+    expect(sent().headers.has("X-Minty-Session")).toBe(false);
+    expect(refused.requestId).toBeNull();
+  });
+});

@@ -17,11 +17,17 @@
  *   the body's own sentence when it reads as one, never a machine code. A dropped connection is
  *   NOT wrapped: it stays fetch's TypeError, so catch sites narrow to ApiError.
  *
+ * - `trackRequests` (the user, 2026-12-22): each call sends a fresh `X-Request-ID` (a UUID) and
+ *   this tab's `X-Minty-Session`; the API puts both on its error row in ui_event, and a refusal's
+ *   `ApiError.requestId` lets the page's own `error_shown` name the same call. Only for an API
+ *   whose CORS allows the two headers (all five Minty APIs since minty-shared v0.39).
+ *
  * Merged from minty-web's and minty-petty-cash-web's lib/apiClient.ts and
  * minty-payment-request-web's lib/api.ts and components/ui/sidebarHost.ts.
  */
 
 import { HOUSE_FALLBACK, friendlyError } from "./errorCopy";
+import { noteFailure, tabSessionId, uuid } from "./tracker";
 
 export { HOUSE_FALLBACK };
 
@@ -35,12 +41,20 @@ export const SESSION_ENDED = "Your session has ended. Signing you back in…";
 export class ApiError extends Error {
   readonly status: number;
   readonly body: unknown;
+  /** The `X-Request-ID` the refused call was sent with (`trackRequests`), else null. */
+  readonly requestId: string | null;
 
-  constructor(status: number, message: string, body: unknown = null) {
+  constructor(
+    status: number,
+    message: string,
+    body: unknown = null,
+    requestId: string | null = null,
+  ) {
     super(message);
     this.name = "ApiError";
     this.status = status;
     this.body = body;
+    this.requestId = requestId;
   }
 
   /**
@@ -150,6 +164,8 @@ export type BearerClientOptions = {
    */
   fallback?: string | ((status: number) => string);
   onUnauthorized: UnauthorizedHandler;
+  /** Send `X-Request-ID` and `X-Minty-Session` on every call (see the module's note). */
+  trackRequests?: boolean;
 };
 
 export type BearerRequest = Omit<RequestInit, "body" | "headers"> & {
@@ -230,12 +246,23 @@ export function createBearerClient(options: BearerClientOptions): BearerClient {
       const entityId = callEntityId !== undefined ? callEntityId : options.entityHeader?.();
       if (entityId) headers.set("X-Entity-Id", entityId);
       if (body !== undefined) headers.set("Content-Type", "application/json");
+      const requestId = options.trackRequests ? uuid() : null;
+      if (requestId) {
+        headers.set("X-Request-ID", requestId);
+        headers.set("X-Minty-Session", tabSessionId());
+      }
 
-      const res = await fetch(`${base()}${withQuery(path, query)}`, {
-        ...rest,
-        headers,
-        body: form ?? (body === undefined ? undefined : JSON.stringify(body)),
-      });
+      let res: Response;
+      try {
+        res = await fetch(`${base()}${withQuery(path, query)}`, {
+          ...rest,
+          headers,
+          body: form ?? (body === undefined ? undefined : JSON.stringify(body)),
+        });
+      } catch (dropped) {
+        noteFailure(dropped);
+        throw dropped;
+      }
 
       if (res.status === 401) {
         const refusal = await readBody(res);
@@ -247,7 +274,14 @@ export function createBearerClient(options: BearerClientOptions): BearerClient {
       }
       if (!res.ok) {
         const refusal = await readBody(res);
-        throw new ApiError(res.status, errorSentence(refusal, fallbackFor(res.status)), refusal);
+        const refused = new ApiError(
+          res.status,
+          errorSentence(refusal, fallbackFor(res.status)),
+          refusal,
+          requestId,
+        );
+        noteFailure(refused);
+        throw refused;
       }
       return res;
     }

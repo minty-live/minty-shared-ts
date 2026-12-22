@@ -1,6 +1,6 @@
 {
   "name": "@minty/shared",
-  "version": "0.73.0",
+  "version": "0.74.0",
   "description": "Minty's shared TypeScript: design tokens, the sidebar, the Part 14 primitives, and the modules every Next.js app had a copy of.",
   "license": "UNLICENSED",
   "type": "module",
@@ -37,6 +37,9 @@
     "./scrollLock": "./src/lib/scrollLock.ts",
     "./money": "./src/lib/money.ts",
     "./sessionExpired": "./src/lib/sessionExpired.ts",
+    "./tracker": "./src/lib/tracker.ts",
+    "./usageTracker": "./src/lib/UsageTracker.tsx",
+    "./errorBoundary": "./src/lib/ErrorScreen.tsx",
     "./termsOwed": "./src/lib/termsOwed.ts",
     "./drafts": "./src/lib/drafts.ts",
     "./amountInput": "./src/lib/amountInput.ts",
