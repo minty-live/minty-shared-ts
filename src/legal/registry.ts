@@ -78,8 +78,8 @@ export const CURRENT_BETA_TRANSITION_VERSION =
 /**
  * Whether an unpinned (draft) document shows its "this wording is not final" banner: in development
  * only. `APP_ENV=development` is the one switch for every development-only feature (owner,
- * 2026-11-20; it replaced `LEGAL_SHOW_DRAFT_BANNER`) - Vercel's development builds and a local
- * `.env.local` set it; production, and anything that does not say development, hides the banner.
+ * 2026-11-20; it replaced `LEGAL_SHOW_DRAFT_BANNER`) - only a local `.env.local` sets it (the user,
+ * 2026-12-22: hosted builds are `staging` or `production`); anything else hides the banner.
  * accounts-api's acceptance panel follows the same rule (`hub/registry.py`).
  */
 export const SHOW_DRAFT_BANNER = (process.env.APP_ENV ?? "").trim().toLowerCase() === "development";
