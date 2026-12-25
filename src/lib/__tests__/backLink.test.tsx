@@ -5,7 +5,15 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { BackLink, goBack, isSkipped, stepsBack } from "../backLink";
+import {
+  BackLink,
+  goBack,
+  isSkipped,
+  resetVisitHistoryForTests,
+  startVisitHistory,
+  stepsBack,
+  VISIT_HISTORY_KEY,
+} from "../backLink";
 
 const ORIGIN = "https://hub.minty.test";
 const SETTINGS = /^\/entity\/[^/]+\/[^/]+\/settings(\/|$)/;
@@ -123,6 +131,156 @@ describe("goBack", () => {
     goBack(PC);
     expect(assign).toHaveBeenCalledWith(PC);
     goBack(PC, { leaveApp: true });
+    expect(back).toHaveBeenCalledTimes(1);
+  });
+});
+
+// Without the Navigation API (Safari/iOS before 26.2): this tab's own visit history, kept in
+// sessionStorage by `startVisitHistory` (drawn on every page by UsageTracker).
+describe("the visit history (no Navigation API)", () => {
+  const LIST = "/entity/e1/olive-shop/petty-cash/reports?start_date=2026-10-01&page=2";
+  const REPORT = "/entity/e1/olive-shop/petty-cash/reports/r1/summary";
+  const BASE = "/entity/e1/olive-shop/petty-cash";
+
+  function setup(start = "/") {
+    window.sessionStorage.clear();
+    resetVisitHistoryForTests();
+    window.history.replaceState(null, "", start);
+    const go = vi.spyOn(window.history, "go").mockImplementation(() => {});
+    const back = vi.spyOn(window.history, "back").mockImplementation(() => {});
+    const assign = vi.fn();
+    startVisitHistory();
+    // jsdom's assign cannot be spied on: a stand-in whose address follows the real one.
+    const real = window.location;
+    vi.stubGlobal("location", {
+      get origin() {
+        return real.origin;
+      },
+      get pathname() {
+        return real.pathname;
+      },
+      get search() {
+        return real.search;
+      },
+      get hash() {
+        return real.hash;
+      },
+      assign,
+    });
+    return { go, back, assign };
+  }
+
+  function stored() {
+    return JSON.parse(window.sessionStorage.getItem(VISIT_HISTORY_KEY) ?? "null");
+  }
+
+  afterEach(() => {
+    resetVisitHistoryForTests();
+    window.sessionStorage.clear();
+    vi.restoreAllMocks();
+  });
+
+  it("report list -> View report -> Back returns to the list (the returned bug)", () => {
+    const { go, assign } = setup(LIST);
+    window.history.pushState(null, "", REPORT);
+    goBack(BASE);
+    expect(go).toHaveBeenCalledWith(-1);
+    expect(assign).not.toHaveBeenCalled();
+  });
+
+  it("steps back past the caller's skip rules (the wizard's steps)", () => {
+    const { go } = setup(`${BASE}/reports`);
+    window.history.pushState(null, "", `${BASE}/reports/new/opening`);
+    window.history.pushState(null, "", `${BASE}/reports/new/sale`);
+    goBack(BASE, { skip: [WIZARD] });
+    expect(go).toHaveBeenCalledWith(-2);
+  });
+
+  it("never goes back into a hand-off page: the fallback", () => {
+    const { go, assign } = setup("/landing?code=used");
+    window.history.pushState(null, "", REPORT);
+    goBack(BASE);
+    expect(go).not.toHaveBeenCalled();
+    expect(assign).toHaveBeenCalledWith(BASE);
+  });
+
+  it("follows the fallback when the tab started on this page", () => {
+    const { go, assign } = setup(REPORT);
+    goBack(BASE);
+    expect(go).not.toHaveBeenCalled();
+    expect(assign).toHaveBeenCalledWith(BASE);
+  });
+
+  it("replaceState updates the current entry (the list keeps its filters)", () => {
+    setup(`${BASE}/reports`);
+    window.history.replaceState(null, "", LIST);
+    expect(stored()).toEqual({ entries: [LIST], at: 0 });
+  });
+
+  it("a push drops the forward entries", () => {
+    setup("/a");
+    window.history.pushState(null, "", "/b");
+    window.history.pushState(null, "", "/c");
+    expect(stored()).toEqual({ entries: ["/a", "/b", "/c"], at: 2 });
+  });
+
+  it("popstate moves back and forward through the entries", () => {
+    setup("/a");
+    window.history.pushState(null, "", "/b");
+    window.history.pushState(null, "", "/c");
+    // The browser's own Back / Forward: the address has moved when popstate fires, without
+    // pushState or replaceState (the prototype's method, not the patched one, moves it here).
+    const move = (url: string) =>
+      History.prototype.replaceState.call(window.history, null, "", url);
+    move("/b");
+    window.dispatchEvent(new PopStateEvent("popstate"));
+    expect(stored()).toEqual({ entries: ["/a", "/b", "/c"], at: 1 });
+    move("/c");
+    window.dispatchEvent(new PopStateEvent("popstate"));
+    expect(stored()).toEqual({ entries: ["/a", "/b", "/c"], at: 2 });
+  });
+
+  it("a reload keeps the place; a new document on another page is a push", () => {
+    window.sessionStorage.setItem(
+      VISIT_HISTORY_KEY,
+      JSON.stringify({ entries: ["/a", "/b"], at: 1 }),
+    );
+    resetVisitHistoryForTests();
+    window.history.replaceState(null, "", "/b");
+    startVisitHistory();
+    expect(stored()).toEqual({ entries: ["/a", "/b"], at: 1 });
+    resetVisitHistoryForTests();
+    window.history.replaceState(null, "", "/c");
+    startVisitHistory();
+    expect(stored()).toEqual({ entries: ["/a", "/b", "/c"], at: 2 });
+  });
+
+  it("keeps at most 50 entries", () => {
+    setup("/p0");
+    for (let i = 1; i <= 60; i += 1) window.history.pushState(null, "", `/p${i}`);
+    const h = stored();
+    expect(h.entries).toHaveLength(50);
+    expect(h.entries[0]).toBe("/p11");
+    expect(h.at).toBe(49);
+  });
+
+  it("unreadable storage is no history: the fallback, never a throw", () => {
+    const { assign } = setup(REPORT);
+    window.sessionStorage.setItem(VISIT_HISTORY_KEY, "{not json");
+    expect(() => goBack(BASE)).not.toThrow();
+    expect(assign).toHaveBeenCalledWith(BASE);
+    assign.mockClear();
+    vi.spyOn(Storage.prototype, "getItem").mockImplementation(() => {
+      throw new Error("denied");
+    });
+    expect(() => goBack(BASE)).not.toThrow();
+    expect(assign).toHaveBeenCalledWith(BASE);
+  });
+
+  it("leaveApp with nothing in this app's history still steps back out", () => {
+    const { back } = setup(REPORT);
+    vi.spyOn(window.history, "length", "get").mockReturnValue(3);
+    goBack(BASE, { leaveApp: true });
     expect(back).toHaveBeenCalledTimes(1);
   });
 });

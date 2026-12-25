@@ -3,12 +3,14 @@
 /**
  * Usage tracking in an app (see `./tracker.ts`): drawn once in the root layout, beside
  * `SessionExpiredHost`. Starts the tracker and sends a `page_view` (with its load time) and a `page_leave` per route, named by its
- * TEMPLATE (`/entity/[ref]/[slug]/petty-cash`), never the address itself.
+ * TEMPLATE (`/entity/[ref]/[slug]/petty-cash`), never the address itself. Also starts Back's
+ * visit history (`./backLink`, v0.75), so every page of the app is recorded from the first.
  */
 
 import { useParams, usePathname } from "next/navigation";
 import { useEffect } from "react";
 
+import { startVisitHistory } from "./backLink";
 import {
   initTracker,
   routeTemplate,
@@ -32,6 +34,8 @@ export function UsageTracker({ screenFor, moduleFor, manual, ...config }: UsageT
 
   useEffect(() => {
     initTracker(config);
+    // Back's own visit history, for browsers without the Navigation API (`./backLink`).
+    startVisitHistory();
     // The config's functions read the app's state when a batch leaves; set once per page.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
