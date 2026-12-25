@@ -1,6 +1,6 @@
 {
   "name": "@minty/shared",
-  "version": "0.75.0",
+  "version": "0.76.0",
   "description": "Minty's shared TypeScript: design tokens, the sidebar, the Part 14 primitives, and the modules every Next.js app had a copy of.",
   "license": "UNLICENSED",
   "type": "module",
@@ -50,6 +50,7 @@
     "./apiClient": "./src/lib/apiClient.ts",
     "./errorCopy": "./src/lib/errorCopy.ts",
     "./auth": "./src/lib/auth.ts",
+    "./renew": "./src/lib/renew.ts",
     "./handoff": "./src/lib/handoff.ts",
     "./landing": "./src/lib/landing.ts",
     "./portal": "./src/lib/portal.ts",
